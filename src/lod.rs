@@ -341,7 +341,7 @@ fn prune(skeleton: &Skeleton, min_radius: f32, keep: &[usize]) -> Skeleton {
             ..node.clone()
         });
     }
-    Skeleton { nodes }
+    Skeleton { nodes, trunk: skeleton.trunk.clone(), seed: skeleton.seed }
 }
 
 /// Box around the wood and the leaves of `meshes`.

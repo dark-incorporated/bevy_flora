@@ -55,7 +55,7 @@ What the ranges allow can still multiply to more wood or leaves than any tree ha
 
 ### A panel for it: `TreeParams::fields` and `set_field`
 
-A tool that edits a species needs to know, for every number, what it is, what it is measured in and what range it may take, and `sanitized()` only clamps what arrives. `TreeParams::fields()` lists every number of a tree (95 of them: trunk, branches, strands, splits, mesh, foliage, wind, bark, growth, and the numbers of a fruit, a hull crown and a prism trunk when the tree has them) as a `ParamField`: its dotted `path` (the serde form's, `trunk.height`, `branches.strands.density`, `crown.Hull.tiers`), a `kind` (`Float` or `Count`), a `unit` (`Metres`, `Degrees`, `PerMetre`, `Age`, or `None` for a share, ratio or exponent: `unit.suffix()` is how a panel writes it), the `min` and `max` the generator holds it in and its `default`. The range is the one `sanitized()` applies, from one table, so a panel and the generator cannot disagree. It is the hard limit, wide on purpose, not a sensible slider range: a panel that wants one takes it from the presets it ships.
+A tool that edits a species needs to know, for every number, what it is, what it is measured in and what range it may take, and `sanitized()` only clamps what arrives. `TreeParams::fields()` lists every number of a tree (96 of them: trunk, branches, strands, splits, mesh, foliage, wind, bark, growth, and the numbers of a fruit, a hull crown and a prism trunk when the tree has them) as a `ParamField`: its dotted `path` (the serde form's, `trunk.height`, `branches.strands.density`, `crown.Hull.tiers`), a `kind` (`Float` or `Count`), a `unit` (`Metres`, `Degrees`, `PerMetre`, `Age`, or `None` for a share, ratio or exponent: `unit.suffix()` is how a panel writes it), the `min` and `max` the generator holds it in and its `default`. The range is the one `sanitized()` applies, from one table, so a panel and the generator cannot disagree. It is the hard limit, wide on purpose, not a sensible slider range: a panel that wants one takes it from the presets it ships.
 
 ```rust
 use bevy_flora::{ParamError, TreeParams, TreePreset};
@@ -75,6 +75,25 @@ assert_eq!(oak.field("trunk.height"), Some(12.0));
 ```
 
 `set_field(path, value)` refuses with a `ParamError`: an unknown path (naming the paths it is near, so `trunk.hieght` answers `trunk.height`), a part the tree does not have (the radius of a fruit on a tree that bears none: set `foliage.fruit` first), a `NaN` or infinite value, a count with a fraction, a value outside the range. A refusal changes nothing, and a value it takes is one `sanitized()` leaves as it is. A count travels as an `f32` (the largest is 256). Colours, enums, flags, the scans and the seed are not numbers in a range and stay with serde and reflection.
+
+## A young tree's crown: `crown_lead`
+
+A tree grows its trunk first and its branches as the trunk reaches them: a branch the trunk carries stands at a fraction `u` of the full trunk and is born when the trunk has grown to `u`. Left at that, a young tree is a bare pole until its trunk is as tall as its crown's foot, a third to a half of its life, and a sapling has no crown. `GrowthParams::crown_lead` (0 to 1) gives the crown a head start: a branch is born when the trunk has grown to `u * (1 - crown_lead)`, rides the trunk's tip, on the trunk's own axis and at the trunk's radius there, while the trunk is shorter than `u`, and stays at `u` once the tip has passed it. The crown forms at the top of the stem and the stem clears under it as the tip rises, which is the order a seedling grows in (Roggy et al. 2005: a seedling is an "unbranched main stem" with "simple leaves on the last nodes", and the stem branches later; Sumida et al. 2013: the crown base rises as the tree grows); a grown tree is the same at every value.
+
+```rust
+use bevy_flora::{NodeKind, TreeParams, TreePreset, generate_skeleton};
+
+let oak = TreePreset::Oak.params(); // crown_lead 0.6
+let mut waiting = oak.clone();
+waiting.growth.crown_lead = 0.0; // the crown waits for the trunk: a bare pole at this age
+let primaries_at_age_3 = |params: &TreeParams| {
+    let aged = generate_skeleton(params).aged(3.0, &params.growth);
+    aged.nodes.iter().filter(|n| n.kind == NodeKind::Primary).count()
+};
+assert!(primaries_at_age_3(&oak) > primaries_at_age_3(&waiting));
+```
+
+The presets take 0.6, the conifers (spruce, pine, cypress) 0.25 and the palm 0 (its crown opens when the trunk tops out). The lead has a price and a limit. A tree matures sooner, because births move earlier and durations do not: `Skeleton::mature_at` falls (an oak 14.1 to 13.1 in a ten-year growth), so a tree built at a fraction of `mature_at` is a little shorter than it was at that fraction; a game that wants the old timing sets 0. And a leaf still waits for its branch to be half grown (`leaf_threshold`), so the first leaf cannot come before year 1.9 of 10 whatever the lead; above about 0.7 the young crown is a fan of bare spikes before it leafs. `inspect --mode tree --age 2 --set growth.crown_lead=0.4` shows any value.
 
 ## Growing many trees: `GpuGrowth`
 

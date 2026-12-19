@@ -191,6 +191,8 @@ struct Args {
     /// as a glide of `.0` seconds (`ConditionGlide`); photograph `.1` seconds later and every `.2`
     /// seconds after that.
     decline: Option<(f32, f32, f32)>,
+    /// Numbers of the tree set by their `TreeParams::fields` path, in order: `--set growth.crown_lead=0.4`.
+    sets: Vec<(String, f32)>,
 }
 
 fn usage() -> ! {
@@ -203,7 +205,7 @@ fn usage() -> ! {
          [--on-centre] [--drop <count>[,<after>[,<every>]]] [--autumn <seconds>[,<after>[,<every>]]] \
          [--burn <after>[,<every>]] [--push <x>,<z>[,<radius>[,<vx>,<vz>]]] [--notch <deg>,<depth>[,<height>]] \
          [--hull <tiers>,<sides>[,<lift>[,<jitter>]]] [--prism <sides>] [--branches] [--condition <sick|dying>] \
-         [--decline <seconds>[,<after>[,<every>]]]"
+         [--decline <seconds>[,<after>[,<every>]]] [--set <field>=<value>]..."
     );
     std::process::exit(2);
 }
@@ -253,6 +255,7 @@ fn parse_args() -> Args {
         branches: None,
         condition: None,
         decline: None,
+        sets: Vec::new(),
     };
     let mut have_out = false;
     let mut it = std::env::args().skip(1).peekable();
@@ -407,6 +410,11 @@ fn parse_args() -> Args {
                     [degrees, depth, height] => Some((degrees, depth, height)),
                     _ => usage(),
                 };
+            }
+            "--set" => {
+                let setting = it.next().unwrap_or_else(|| usage());
+                let (path, number) = setting.split_once('=').unwrap_or_else(|| usage());
+                args.sets.push((path.to_string(), number.parse().unwrap_or_else(|_| usage())));
             }
             "--burn" => {
                 let p = floats(&it.next().unwrap_or_else(|| usage()));
@@ -594,6 +602,12 @@ fn setup(
     }
     if let Some(sides) = shoot.args.prism {
         params.trunk_style = TrunkStyle::Prism { sides };
+    }
+    for (path, number) in &shoot.args.sets {
+        if let Err(error) = params.set_field(path, *number) {
+            eprintln!("inspect: --set {path}={number}: {error}");
+            std::process::exit(2);
+        }
     }
     let mature = build_tree(&params, shoot.args.age);
     shoot.height = mature
