@@ -2082,7 +2082,7 @@ warnings for Cargo.lock entries (`async-executor 1.14.0`, `clipboard-win 5.4.1`,
 rustfmt-formatted; foliage.rs 150 hunks before and after). GPU smoke and gallery: above.
 
 **Commits** (`loop/iter-19`): `855b0a7` Research: palm fronds (on its own, first), `49ae1e0` `LeafStyle::Frond` and the palm (D-083), `c185fd5` docs (guide, gallery, CHANGELOG, D-083, corpus),
-`4b07224` the palm picture, `26cc62a` the coarse levels keep the crown, `4a5bddf` clippy's `is_multiple_of`. Sibling repositories: none touched.
+`4b07224` the palm picture, `26cc62a` the coarse levels keep the crown, `4a5bddf` clippy's `is_multiple_of`, `b145856` this entry; merge `4dd0450` and release `0a1e0fe` on `main`. Sibling repositories: none touched.
 
 **Assumed decisions** (owner may override; in the commit body of `49ae1e0`, D-083 and the CHANGELOG): a palm is a bare 12 m trunk under about twenty pinnate fronds; the new `LeafStyle::Frond` variant (a
 semver-breaking addition: an exhaustive `match` on `LeafStyle` needs an arm, so 0.49.0, a minor bump before 1.0); the palm preset's literals (trunk, branches, foliage, growth) are changed to the values in
@@ -2109,3 +2109,20 @@ each for base and change; full gallery 12 min at load against 2.5 min at rest; p
 discarded and rerun) plus `gpu-live` ~6 min; build probes ~5 min; clip recording ~13 min (11 clips); the gate three times (about 50 min cold, 9 min and 13 min warm after the coarse-level fix: the first run's
 `nextest` found the bug, the second's `clippy` found the assertion); **reverted or wasted ~16 min**: a release build of the probe with `--features serde`, the wrong feature set, which rebuilt Bevy. A script run
 with `cargo ... --all-features` reuses the cache of the gate's builds; any other feature set does not.
+
+**Release and clean-up (iteration 19).** `loop/iter-19` pushed; merge `4dd0450` on `main` (`--no-ff`; `main` was `0e51f9b` == `origin/main`, nothing new, so `git diff loop/iter-19` was empty and the branch's gate is the
+merged tree's); **the gate was run again on the merged tree anyway**: all ten steps rc=0 in 774 s (`cargo build` x3, `nextest` 410 passed, 40 doctests, `clippy -D warnings`, `cargo doc -D warnings`, both example builds,
+`cargo package --locked`); `main` pushed (`0e51f9b..4dd0450`). **Released v0.49.0.** The last tag, v0.48.0 (2026-11-25 18:56), was 24 days old and the package changed. `cargo semver-checks check-release`: 202 checks,
+201 pass, 1 fail, `enum_variant_added` on `LeafStyle::Frond` (`src/params.rs:54`), "requires new major version", so before 1.0 a minor bump. `release: v0.49.0` (`0a1e0fe`: CHANGELOG `[Unreleased]` -> `[0.49.0] - 2026-12-19` with its
+compare links, `Cargo.toml`, `Cargo.lock`, the README compatibility row, the getting-started snippet; the local release commit was amended once, before any push, to add `Cargo.lock`, which `cargo update -p bevy_flora
+--offline` had left unstaged); `cargo publish --dry-run` (135 files, 5.9 MiB) then `cargo publish` from the clean tree, no CI waited on; tag `v0.49.0` and `main` pushed (`4dd0450..0a1e0fe`); `cargo info bevy_flora@0.49.0`
+resolves from the registry (and the crates.io API answers with `created_at` 2026-12-19T20:59:18Z): **https://crates.io/crates/bevy_flora/0.49.0**; GitHub release https://github.com/dark-incorporated/bevy_flora/releases/tag/v0.49.0
+(`gh release create`, `AGENTS.md` step 7). No issue named this release. **Removed, mine:** `/tmp/f19` (5.4 GB: the base and change release binaries, both galleries, probes, captures, the gate logs, a 345 MB
+clone of Sanctuary made for the `LeafStyle` grep, and the detached worktree `/tmp/f19/wt_base` at `0e51f9b`; `git worktree remove` refused it without `--force` because the throwaway `zz_*` examples copied into it were
+untracked, so it went with its parent directory, as mine, and `git worktree prune` dropped its entry), `/Volumes/rust_bucket/f19_capture` (1.9 GB of clip frames), and from the cargo target's `package/`
+`bevy_flora-0.48.0`, `bevy_flora-0.48.0.crate` and `bevy_flora-0.49.0` (17 MB, this pass's `cargo package` output). The throwaway `examples/zz_inspect.rs`, `zz_probe.rs` and `examples/assets/trees/zz_palm.tree.ron`
+were never committed. `df -h /`: 40 GB free (92%) before, 45 GB (91%) after; `/Volumes/rust_bucket` 221 GB free after. Kept: `/Volumes/rust_bucket/cargo-target` (the warm `debug`, `release` and `doc` builds) and
+the local branch `loop/iter-19`. **Leftovers of earlier passes, listed and not touched:** the worktree `/Users/ladvien/.local/state/dark-inc-docs/20261122T0456Z/wt/bevy_flora` (branch
+`docs/regenerate-20261122T0456Z`, at `42ec6a4`, 86 MB, **47 uncommitted changes**, nothing in it touched in the last two hours: not clean, not a removal candidate), `/Users/ladvien/.local/state/dark-inc-docs/check-20261122T0009Z`
+(260 KB of JSON), `/Volumes/rust_bucket/cargo-target/package/bevy_flora-0.47.0.crate` (4.1 MB, iteration 18's) and `package/tmp-crate` (15 MB, cargo's scratch, rewritten by this pass's packaging), the branch
+`wiggum/parked-pass-9-20261102-054127` (stale) and the branches `loop/iter-4` to `-19` (not deleted).
