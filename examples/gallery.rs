@@ -388,6 +388,11 @@ fn scenarios() -> Vec<Scenario> {
             p.growth.trunk_fraction = 0.1;
             p.growth.branch_fraction = 0.1;
         }),
+        // The crown's head start on the growing trunk (`GrowthParams::crown_lead`): none (the model before it, a
+        // bare pole until the trunk is as tall as the crown's foot) and all (a crown from the first moment).
+        ("extreme_leadnone_4", 4.0, |p| p.growth.crown_lead = 0.0),
+        ("extreme_leadfull_2", 2.0, |p| p.growth.crown_lead = 1.0),
+        ("extreme_leadfull_4", 4.0, |p| p.growth.crown_lead = 1.0),
         ("extreme_smooth_split", inf, |p| {
             p.mesh.smooth_iterations = 3;
             p.split.enabled = true;
