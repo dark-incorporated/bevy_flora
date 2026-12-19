@@ -396,7 +396,7 @@ impl FloraUniform {
         let s = &params.foliage.shading;
         let r = &params.wind;
         // The veins are drawn on leaf-shaped cards; the other styles' UVs are not a leaf.
-        let veined = !matches!(params.foliage.style, LeafStyle::NeedleCluster | LeafStyle::ClusterSphere);
+        let veined = !matches!(params.foliage.style, LeafStyle::NeedleCluster | LeafStyle::ClusterSphere | LeafStyle::Frond);
         let tint = s.transmission_tint.to_linear();
         let hull = matches!(params.crown, CrownStyle::Hull { .. });
         Self {
