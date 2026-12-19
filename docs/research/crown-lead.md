@@ -71,7 +71,7 @@ saplings are what a game scrubs through.)
 
 ## Model adopted
 
-One new number, **`GrowthParams::crown_lead`**, 0 to 1, 0 by default.
+One new number, **`GrowthParams::crown_lead`**, 0 to 1 (0.6 by default after the design pass below; 0 is the old model).
 
 A branch attached to the trunk (a primary or the leader) stands at a fraction `u = attach_t` of the full trunk. Today it is
 born when the trunk has grown to `u` and stays at `u`. With a lead it is **born when the trunk has grown to `u * (1 - crown_lead)`**,
@@ -84,16 +84,31 @@ stem until the stem passes the height it will stand at, and stays there. So
 - at maturity (`p = 1`) every branch stands at `u`: **the mature tree is unchanged**, node for node;
 - the crown forms at the tip and the stem clears under it as the tip rises: Roggy et al.'s stage 1 to 4 in the order they list;
 - 1 is Corner's model: a crown from the first moment, at the tip (a palm's fronds, `u >= 0.96`, are born at age 0 and ride the tip
-  up until it passes them).
+  up until it passes them). **The palm keeps 0**: `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out` pins a bare
+  pole before year four, and a protected test is not loosened by a loop pass (recorded as blocked).
 
 Branches below them (sub-branches, splits, strands, leaves) hang from their parent and follow it. Only two places change:
-`assign_birth_times` (one factor) and the anchor of a trunk-attached node in `Skeleton::aged` (one `min`). `GpuGrowth` reads
-`aged` and needs no change of its own; `compare_gallery` proves it.
+`assign_birth_times` (one factor) and the anchor of a trunk-attached node in `Skeleton::aged`. The carried anchor is the trunk's
+own axis at the tip, `(wobble_x(p), p * H, wobble_z(p))`, and not a scaled copy of the full anchor, because the trunk wobbles
+(`trunk_wobble`) and the rings of an aged trunk are cut from the same function at the same absolute height; the branch's foot is
+pushed out to the trunk's radius at the tip (`trunk_radius_at(p)`), not at `u`. `aged` therefore needs the trunk's shape and the
+seed, which the `Skeleton` now carries (`pub(crate)` fields filled by `grow_skeleton`, copied by `aged` and `lod::prune`).
+`GpuGrowth` reads `aged` and needs no change of its own; `compare_gallery` proves it.
 
 ## Parameters
 
-`GrowthParams::crown_lead` (new; `limits.rs` row, 0 to 1, default 0, unit-less). Preset values are design values, chosen by
-looking at ages 0.5 to 6 and recorded in `qa/visual_findings.md` as a proposed and applied decision.
+`GrowthParams::crown_lead` (new; `limits.rs` row, 0 to 1, unit-less). Preset values are design values, chosen by looking at
+ages 1 to 6 (`inspect --mode tree --age <a> --set growth.crown_lead=<l>`, oak, maple, birch, apple, willow, spruce, pine,
+redwood, cypress, juniper, shrub, fern, palm at leads 0, 0.25, 0.35, 0.5, 0.6, 0.7 and 1) and recorded in `qa/visual_findings.md`
+as D-084 (an assumed owner decision):
+
+- **default 0.6**: a leafy tuft at the tip from the second or third year for oak, maple, birch, apple, cherry, willow;
+  at 0.35 the oak hardly changed, at 0.7 and over the young crown is a fan of bare spikes before it leafs;
+- **spruce and pine 0.25** (`CONIFER_CROWN_LEAD`): their long, thin lower limbs are the oldest, and a lead pulls their births
+  earlier, so a two-year spruce's longest primary is 0.293 of its height at lead 0, 0.312 at 0.1, 0.331 at 0.2, 0.350 at 0.3 and
+  0.406 at 0.6 (measured); `young_spruce_is_a_sapling_not_a_pole_of_wires` (D-031) refuses 0.35, and a two-year pine at 0.6 is a
+  pole of wires by eye;
+- **palm 0** (above).
 
 ## Validation targets
 
@@ -121,7 +136,10 @@ seedling is a rosette at the ground that lifts on a stem. Not a ball of spikes a
   at maturity, so a young crown stays at the tip and an old tree has a bare lower stem; it gives the same pictures as the botanical
   order (crown at the top first, bare stem below later) with one number and the mature tree untouched. A stand that needs the
   natural order has `crown_lead` 0.
-- Preset values of `crown_lead` (all presets that take one): design values, see `qa/visual_findings.md`.
+- Preset values of `crown_lead`: design values, see `qa/visual_findings.md` D-084.
+- **A tree matures sooner.** Births move earlier and durations do not, so `Skeleton::mature_at` (the latest `birth + duration *
+  thickening_lag`) falls with the lead, and a game that plays a tree from 0 to `mature_at` sees the same tree in a shorter time;
+  `maturity_age` itself is not changed. Measured per preset in the log of iteration 20.
 
 ## Pending index
 
