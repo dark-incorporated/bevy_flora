@@ -525,6 +525,7 @@ fn build_fields() -> Vec<ParamField> {
         float!(growth.child_duration_scale, None, 0.0, 8.0),
         float!(growth.thickening_lag, None, 0.0, 64.0),
         float!(growth.leaf_threshold, None, 0.0, 1.0),
+        float!(growth.crown_lead, None, 0.0, 1.0),
         // The hull crown and the prism trunk exist only while the style is set.
         ParamField {
             path: "crown.Hull.tiers",
