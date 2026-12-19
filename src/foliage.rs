@@ -666,6 +666,7 @@ fn build_foliage(points: &[LeafPoint], foliage: &FoliageParams, style: RenderSty
                 LeafStyle::ClusterSphere => cluster_sphere(leaves, point),
                 LeafStyle::StarBurst => star_burst(leaves, point, card.as_ref()),
                 LeafStyle::NeedleCluster => needle_cluster(leaves, point),
+                LeafStyle::Frond => frond(leaves, point, coarse),
             }
         }
         let factor = 1.0 + point.tint * variation;
@@ -819,6 +820,127 @@ fn single_quad(mesh: &mut MeshData, point: &LeafPoint, card: Option<&Card>) {
     let half = point.size * 0.5;
     let (right, up, _) = build_basis(point.direction, point.rotation);
     add_double_sided_leaf(mesh, point.position + up * half, right * half, up * half, card);
+}
+
+/// Segments a frond's midrib is cut into, at full detail and in the coarse levels of detail. A
+/// leaflet pair sits at each segment end past [`FROND_BARE`].
+const FROND_SEGMENTS: usize = 14;
+const FROND_SEGMENTS_COARSE: usize = 7;
+/// How far a horizontal frond has bowed by its tip: the midrib's direction at fraction `t` has
+/// `t² · FROND_BEND · lever` taken off its vertical component, as `Node::axis` says for wood
+/// (`lever` is the direction's horizontal length, so a frond that points straight up stays
+/// straight).
+const FROND_BEND: f32 = 1.8;
+/// The share of a frond, from its base, that bears no leaflets.
+const FROND_BARE: f32 = 0.12;
+/// The longest leaflet, as a share of the frond's length.
+const FROND_LEAFLET: f32 = 0.32;
+/// The leaflets at the frond's two ends, as a share of the longest.
+const FROND_LEAFLET_ENDS: f32 = 0.35;
+/// A leaflet's width over its length at full detail; the coarse levels, which have fewer leaflets,
+/// widen them to cover the same length of midrib.
+const FROND_LEAFLET_ASPECT: f32 = 0.22;
+/// How far along a leaflet its widest points lie, as a share of its length.
+const FROND_LEAFLET_WIDEST: f32 = 0.35;
+/// The angle between a leaflet and the midrib, toward the frond's tip, in degrees.
+const FROND_SWEEP_DEG: f32 = 55.0;
+/// How far below the frond's plane its leaflets hang, in degrees.
+const FROND_HANG_DEG: f32 = 40.0;
+/// The midrib's half width at its base, as a share of the frond's length; it narrows to a fifth of
+/// that at the tip.
+const FROND_RIB: f32 = 0.008;
+
+/// A sample of a frond's midrib.
+struct FrondSample {
+    centre: Vec3,
+    tangent: Vec3,
+    /// Across the frond, perpendicular to `tangent`.
+    right: Vec3,
+    /// The frond's upper side, `right × tangent`.
+    up: Vec3,
+    /// 0 at the base, 1 at the tip.
+    t: f32,
+}
+
+/// One pinnate frond ([`LeafStyle::Frond`]): a midrib from the leaf point along
+/// [`LeafPoint::direction`], `size` long, that bows down by [`FROND_BEND`], as a double-sided ribbon,
+/// and a leaflet at each side of every sample of it past [`FROND_BARE`], a four-point lance that
+/// hangs [`FROND_HANG_DEG`] below the frond's plane and sweeps [`FROND_SWEEP_DEG`] toward the tip,
+/// longest near the middle. [`LeafPoint::rotation`] rolls the frond about its direction; at 0 its
+/// upper side faces up.
+fn frond(mesh: &mut MeshData, point: &LeafPoint, coarse: bool) {
+    let segments = if coarse { FROND_SEGMENTS_COARSE } else { FROND_SEGMENTS };
+    let (roll, _, axis) = build_basis(point.direction, point.rotation);
+    let lever = Vec3::new(axis.x, 0.0, axis.z).length();
+    let step = point.size / segments as f32;
+    let mut centre = point.position;
+    let samples: Vec<FrondSample> = (0..=segments)
+        .map(|k| {
+            let t = k as f32 / segments as f32;
+            let tangent = Vec3::new(axis.x, axis.y - t * t * FROND_BEND * lever, axis.z).normalize_or(axis);
+            // The roll direction carried along the bow, so the leaflets' plane turns with it.
+            let right = (roll - tangent * roll.dot(tangent)).normalize_or(roll);
+            let sample = FrondSample { centre, tangent, right, up: right.cross(tangent), t };
+            centre += tangent * step;
+            sample
+        })
+        .collect();
+
+    // The midrib: a ribbon, once for each side.
+    for (sign, front) in [(1.0, true), (-1.0, false)] {
+        let base = mesh.positions.len() as u32;
+        for sample in &samples {
+            let half = point.size * FROND_RIB * (1.0 - 0.8 * sample.t);
+            for across in [-1.0, 1.0] {
+                mesh.positions.push(sample.centre + sample.right * (across * half));
+                mesh.normals.push(sample.up * sign);
+                mesh.uvs.push(Vec2::new(0.5 + 0.5 * across, sample.t));
+            }
+        }
+        for k in 0..segments as u32 {
+            let a = base + 2 * k;
+            if front {
+                mesh.indices.extend_from_slice(&[a, a + 1, a + 3, a, a + 3, a + 2]);
+            } else {
+                mesh.indices.extend_from_slice(&[a, a + 3, a + 1, a, a + 2, a + 3]);
+            }
+        }
+    }
+
+    let (sin_sweep, cos_sweep) = FROND_SWEEP_DEG.to_radians().sin_cos();
+    let (sin_hang, cos_hang) = FROND_HANG_DEG.to_radians().sin_cos();
+    let aspect = FROND_LEAFLET_ASPECT * FROND_SEGMENTS as f32 / segments as f32;
+    for sample in samples.iter().filter(|s| s.t >= FROND_BARE) {
+        let profile = FROND_LEAFLET_ENDS + (1.0 - FROND_LEAFLET_ENDS) * (std::f32::consts::PI * sample.t.powf(0.8)).sin();
+        let reach = point.size * FROND_LEAFLET * profile;
+        for side in [-1.0, 1.0] {
+            let out = sample.right * (side * sin_sweep * cos_hang) + sample.tangent * cos_sweep - sample.up * (sin_sweep * sin_hang);
+            // The leaflet is a blade in the frond's plane: its width runs along the midrib.
+            let width = (sample.tangent - out * sample.tangent.dot(out)).normalize_or_zero() * (0.5 * aspect * reach);
+            let widest = sample.centre + out * (reach * FROND_LEAFLET_WIDEST);
+            let tip = sample.centre + out * reach;
+            let mut corners = [sample.centre, widest + width, tip, widest - width];
+            let mut uvs = [Vec2::new(0.5, 0.0), Vec2::new(1.0, FROND_LEAFLET_WIDEST), Vec2::new(0.5, 1.0), Vec2::new(0.0, FROND_LEAFLET_WIDEST)];
+            let mut normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalize_or_zero();
+            // Wound so the front faces up, the leaf's upper side.
+            if normal.dot(sample.up) < 0.0 {
+                corners.swap(1, 3);
+                uvs.swap(1, 3);
+                normal = -normal;
+            }
+            for (sign, front) in [(1.0, true), (-1.0, false)] {
+                let base = mesh.positions.len() as u32;
+                mesh.positions.extend_from_slice(&corners);
+                mesh.normals.extend_from_slice(&[normal * sign; 4]);
+                mesh.uvs.extend_from_slice(&uvs);
+                if front {
+                    mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+                } else {
+                    mesh.indices.extend_from_slice(&[base, base + 2, base + 1, base, base + 3, base + 2]);
+                }
+            }
+        }
+    }
 }
 
 /// A flower's width as a share of its leaf's length: a card stands for a little cluster of
