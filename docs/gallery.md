@@ -16,6 +16,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 ## [Growing a tree over time](guide/growing.md)
 
+### A young tree's crown: `crown_lead`
+
+![The maple preset at ages 2, 3, 4 and 6 of a ten-year growth: top row without a crown lead, a bare pole until year 4; bottom row with the preset's lead of 0.6, a crown at the top of the stem from year 2 that fills as the tree grows](media/crown-lead.jpg)
+
+*`inspect --preset maple --mode tree --age 2|3|4|6 --constant-size 0.85 --yaw 30`, the top row with `--set growth.crown_lead=0` (a branch is born when the trunk reaches it), the bottom row as the preset draws it.*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)

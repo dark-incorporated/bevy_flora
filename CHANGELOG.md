@@ -7,6 +7,43 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`).
+
+### Added
+
+- **`GrowthParams::crown_lead`: how early the crown forms on a growing trunk, 0 to 1** (Roggy et al. 2005, doi
+  10.1051/forest:2005048, whose stage 1 is a seedling with "simple leaves on the last nodes", and Sumida et al. 2013, doi
+  10.1093/treephys/tps127, on the crown rising off the stem as it grows; de Reffye et al. 1988, doi 10.1145/378456.378505, on
+  Corner's model). A branch the trunk carries stands at a fraction `u` of the full trunk. It used to be born when the trunk
+  had grown to `u` and so a young tree was a bare pole of a trunk until it was as tall as its crown's foot, a third to a half
+  of its life (apple, cherry, birch, maple, poplar, redwood: no leaf before year 3 to 5 of 10). With a lead it is born when the
+  trunk has grown to `u * (1 - crown_lead)`, rides the trunk's tip on its axis while the trunk is shorter than `u`, and stays
+  at `u` once the tip has passed: the crown forms at the top of the stem and the stem clears under it as it rises. 0 is the old
+  model, bit for bit; a grown tree (`age` `INFINITY`, and any age past `Skeleton::mature_at`) is the same at every value, node
+  for node. A new row in `TreeParams::fields()` (96 fields now) and in the serde forms. `GpuGrowth` takes it from
+  `Skeleton::aged` and agrees with the CPU path. `inspect --set <field>=<value>` (repeatable) sets any `TreeParams::fields()`
+  number before photographing, so a value can be tried and compared without a new example. `gallery` renders
+  `extreme_leadnone_4`, `extreme_leadfull_2` and `extreme_leadfull_4` (539 scenarios now).
+
+### Changed
+
+- **The presets have a crown lead** (D-084, an assumed owner decision recorded in `qa/visual_findings.md`): 0.6 by default
+  (`DEFAULT_CROWN_LEAD`), 0.25 for the spruce, pine and cypress, 0 for the palm. The first leaf comes a year to a year and a
+  half earlier in a ten-year growth for oak, maple, willow, apple, cherry and birch (oak 3.4 -> 2.4, apple 4.4 -> 2.9,
+  birch 4.8 -> 3.4; a branch still leafs only once it is half grown, so the earliest it can come is year 1.9), the grown
+  tree and every mature picture are unchanged, and a young tree reads as a sapling with a crown where it was a pole. The conifers take less because their lowest whorls are the oldest and the longest: a two-year
+  spruce's longest limb is 0.29 of its height at lead 0, 0.35 at 0.3 and 0.41 at 0.6, and
+  `young_spruce_is_a_sapling_not_a_pole_of_wires` (D-031) refuses 0.35. The palm keeps its bare pole until the trunk tops
+  out (`the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out`): a lead of 1 would have given it its fronds at
+  once, and that is recorded as blocked.
+- **A tree matures sooner.** Births move earlier and durations do not, so `Skeleton::mature_at` (and the age a pool built at a
+  fraction of it reads) falls with the lead: oak 14.1 -> 13.1, apple 13.1 -> 10.9, spruce 15.9 -> 14.6; `maturity_age` itself
+  is not changed. A game that builds a tree at a fraction of `mature_at` gets a shorter, more leafy tree at that fraction
+  than before; `crown_lead: 0.0` on that tree keeps the old timing. A `.tree.ron` or `.tree.yaml` file written before this
+  release has no `crown_lead` and takes the default 0.6 (write `crown_lead: 0.0` to keep the old growth).
+- **Breaking:** `GrowthParams` has a new field, so a struct literal without `..Default::default()` needs it, and `Skeleton`
+  carries the trunk's shape (`pub(crate)` fields) so `aged` can seat a carried branch.
+
 ## [0.49.0] - 2026-12-19
 
 A palm is a palm: a trunk bare to its top under a rosette of arching feathered fronds (`docs/research/palm-fronds.md`).
