@@ -15,7 +15,8 @@ A palm is a palm: a trunk bare to its top under a rosette of arching feathered f
   de Reffye et al. 1988, doi 10.1145/378456.378505, on Corner's model, and SpeedTree's Frond generator, a mesh laid along
   a curved spine). The leaf's `size` is the frond's length and its direction the way it points, rolled by the leaf's
   rotation; the midrib bows the way wood does (`Node::axis`), so a frond that points up stays straight and a flat one
-  arches over, and a leaflet pair stands at each of 14 steps (7 in the coarse levels of detail) past the bare base, each a
+  arches over, and a leaflet pair stands at each of 14 steps (7 in the coarse levels of detail, which take every second
+  sample of the full midrib, so a coarse frond ends where the full one does) past the bare base, each a
   four-point lance, hanging and sweeping toward the tip, both sides drawn. A frond is about 160 triangles (84 coarse)
   however long it is, where a card for each of its leaflets was about eight times that in the prototype of this palm
   (27 000 foliage triangles). It is for a few big leaves, not a crown of hundreds. It wears no scan and no veins (as
@@ -32,7 +33,7 @@ A palm is a palm: a trunk bare to its top under a rosette of arching feathered f
   0.28 -> 0.3, up_attraction -0.2 -> 0.3, crown_angle_variation 0 -> -3, stiffness 0.5 -> 1.0; `foliage` density 1.5 ->
   1.0, leaf_size 1.05 -> 4.5, droop 0.4 -> 0.5, rotation_variation 0.2 -> 0.05; `growth` branch_fraction 0.35 -> 0.25,
   leaf_threshold 0.5 -> 0.1 (the crown opens a year and a half sooner after the trunk tops out). A mature palm is 2 398
-  wood and 3 360 foliage triangles (796 and 96 before), 540 and 840 at level 1, 140 and 588 at level 2, built in
+  wood and 3 360 foliage triangles (796 and 96 before), 540 and 672 at level 1, 140 and 588 at level 2, built in
   0.2 ms (0.03 ms before); every other preset's mesh and picture is unchanged. A palm sapling is still a bare pole until
   year four: the growth model births a branch when the trunk reaches its attachment, so a terminal crown needs a change
   there (the next item). **Breaking:** `LeafStyle` gains a variant, so an exhaustive `match` on it needs an arm.
