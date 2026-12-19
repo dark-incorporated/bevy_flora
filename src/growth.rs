@@ -4,11 +4,13 @@
 //! topology ([`assign_birth_times`]); [`Skeleton::aged`] then produces the
 //! skeleton as it looks at any age. Progress is linear on purpose: a child's
 //! birth coincides exactly with its parent reaching `attach_t`, and a primary
-//! at height `y` is born exactly when the trunk reaches `y`.
+//! at height `y` is born exactly when the trunk reaches `y`, unless the tree's
+//! [`GrowthParams::crown_lead`] gives the crown a head start on the trunk.
 
+use bevy::math::Vec3;
 use bevy::reflect::Reflect;
 
-use crate::skeleton::{Node, NodeKind, Skeleton};
+use crate::skeleton::{Node, NodeKind, Skeleton, trunk_radius_at, trunk_wobble};
 
 /// Timing of growth, in age units ("years").
 #[derive(Clone, Debug, PartialEq, Reflect)]
@@ -29,6 +31,15 @@ pub struct GrowthParams {
     /// Leaves appear once a node's length progress reaches this; leaf size
     /// scales to full at progress 1.
     pub leaf_threshold: f32,
+    /// How early the crown forms on a growing trunk, 0 to 1. A branch the trunk carries stands at
+    /// a fraction `u` of the full trunk ([`Node::attach_t`]). At 0 it is born when the trunk has
+    /// grown to `u` and stays there (a bare stem under nothing until the stem is as tall as the
+    /// crown's foot). At `lead` it is born when the trunk has grown to `u * (1 - lead)`, sits at
+    /// the trunk's tip while the trunk grows, and stays at `u` once the tip has passed it: a young
+    /// tree has its crown at the top of its stem, and the stem clears under it as it grows. At 1 a
+    /// crown is there from the first moment (a palm's fronds, which stand at the very top of the
+    /// trunk). A mature tree is the same at every value.
+    pub crown_lead: f32,
 }
 
 impl Default for GrowthParams {
@@ -40,6 +51,7 @@ impl Default for GrowthParams {
             child_duration_scale: 0.8,
             thickening_lag: 2.0,
             leaf_threshold: 0.5,
+            crown_lead: 0.0,
         }
     }
 }
@@ -57,9 +69,10 @@ pub fn assign_birth_times(skeleton: &mut Skeleton, growth: &GrowthParams) {
         let parent = &skeleton.nodes[parent_idx as usize];
         let (birth, duration) = match skeleton.nodes[i].kind {
             NodeKind::Trunk => unreachable!("trunk has no parent"),
-            NodeKind::Primary | NodeKind::Leader => {
-                (parent.duration * skeleton.nodes[i].attach_t, branch_duration)
-            }
+            NodeKind::Primary | NodeKind::Leader => (
+                parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.crown_lead),
+                branch_duration,
+            ),
             NodeKind::Split => (parent.birth + parent.duration, branch_duration),
             NodeKind::Sub | NodeKind::Strand => (
                 parent.birth + parent.duration * skeleton.nodes[i].attach_t,
@@ -90,7 +103,9 @@ impl Skeleton {
     /// (duration * thickening_lag))`, radii scaled by `radius_progress`, and
     /// trunk-attached starts pulled toward the trunk axis by the trunk's
     /// `radius_progress`. Nodes on a branch sit on the aged parent's (bent)
-    /// axis at their attachment distance. Indices are remapped; `child_count`
+    /// axis at their attachment distance. A branch the trunk carries stands on the trunk's axis at
+    /// `attach_t` of the full trunk, or, while the trunk is shorter than that and the tree has a
+    /// [`GrowthParams::crown_lead`], at the trunk's tip. Indices are remapped; `child_count`
     /// keeps the full-grown count, so terminal-branch leaves never move.
     /// The trunk is always kept (with `progress = 0` at `age <= 0`);
     /// `age = f32::INFINITY` returns a copy with every progress at 1; an age of `NaN` is 0.
@@ -121,7 +136,17 @@ impl Skeleton {
                 None => (node.start, node.anchor),
                 Some(p) => {
                     let parent = &nodes[p as usize];
-                    if parent.kind == NodeKind::Trunk {
+                    if parent.kind == NodeKind::Trunk && growth.crown_lead > 0.0 && parent.progress < node.attach_t {
+                        // Born before the trunk has reached its place: at the tip, on the axis, with
+                        // the tip's trunk radius under it (the same wobble and taper as the rings).
+                        let t = parent.progress;
+                        let (wobble_x, wobble_z) = trunk_wobble(&self.trunk, self.seed, t);
+                        let anchor = Vec3::new(wobble_x, t * self.trunk.height, wobble_z);
+                        let grown_radius = trunk_radius_at(&self.trunk, node.attach_t);
+                        let here = if grown_radius > 0.0 { trunk_radius_at(&self.trunk, t) / grown_radius } else { 1.0 };
+                        let radial = (node.start - node.anchor) * here * parent.radius_progress;
+                        (anchor + radial, anchor)
+                    } else if parent.kind == NodeKind::Trunk {
                         let anchor = node.anchor + shift[p as usize];
                         let radial = (node.start - node.anchor) * parent.radius_progress;
                         (anchor + radial, anchor)
@@ -153,7 +178,7 @@ impl Skeleton {
             });
         }
 
-        Skeleton { nodes }
+        Skeleton { nodes, trunk: self.trunk.clone(), seed: self.seed }
     }
 
     /// Age after which [`Skeleton::aged`] no longer changes anything.
