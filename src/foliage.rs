@@ -822,10 +822,18 @@ fn single_quad(mesh: &mut MeshData, point: &LeafPoint, card: Option<&Card>) {
     add_double_sided_leaf(mesh, point.position + up * half, right * half, up * half, card);
 }
 
-/// Segments a frond's midrib is cut into, at full detail and in the coarse levels of detail. A
-/// leaflet pair sits at each segment end past [`FROND_BARE`].
+/// Segments a frond's midrib is cut into at full detail. A leaflet pair sits at each segment end
+/// past [`FROND_BARE`].
 const FROND_SEGMENTS: usize = 14;
-const FROND_SEGMENTS_COARSE: usize = 7;
+/// The coarse levels of detail take every this many samples of the full midrib, so a coarse
+/// midrib passes through the same points as the full one and ends where it ends (an Euler walk
+/// of fewer, longer steps along a bowed curve ends higher).
+const FROND_COARSE_STRIDE: usize = 2;
+const _: () = assert!(FROND_SEGMENTS % FROND_COARSE_STRIDE == 0);
+/// The farthest any point of a frond (its leaflets included) lies from its base, as a share of
+/// its `size`: what a coarse level of detail needs to know to scale a frond up without taking it
+/// outside the crown's box.
+pub(crate) const FROND_REACH: f32 = 1.1;
 /// How far a horizontal frond has bowed by its tip: the midrib's direction at fraction `t` has
 /// `t² · FROND_BEND · lever` taken off its vertical component, as `Node::axis` says for wood
 /// (`lever` is the direction's horizontal length, so a frond that points straight up stays
@@ -862,21 +870,16 @@ struct FrondSample {
     t: f32,
 }
 
-/// One pinnate frond ([`LeafStyle::Frond`]): a midrib from the leaf point along
-/// [`LeafPoint::direction`], `size` long, that bows down by [`FROND_BEND`], as a double-sided ribbon,
-/// and a leaflet at each side of every sample of it past [`FROND_BARE`], a four-point lance that
-/// hangs [`FROND_HANG_DEG`] below the frond's plane and sweeps [`FROND_SWEEP_DEG`] toward the tip,
-/// longest near the middle. [`LeafPoint::rotation`] rolls the frond about its direction; at 0 its
-/// upper side faces up.
-fn frond(mesh: &mut MeshData, point: &LeafPoint, coarse: bool) {
-    let segments = if coarse { FROND_SEGMENTS_COARSE } else { FROND_SEGMENTS };
+/// The samples of a frond's full midrib, [`FROND_SEGMENTS`] segments from the leaf point along
+/// [`LeafPoint::direction`], `size` long, bowing down by [`FROND_BEND`].
+fn frond_samples(point: &LeafPoint) -> Vec<FrondSample> {
     let (roll, _, axis) = build_basis(point.direction, point.rotation);
     let lever = Vec3::new(axis.x, 0.0, axis.z).length();
-    let step = point.size / segments as f32;
+    let step = point.size / FROND_SEGMENTS as f32;
     let mut centre = point.position;
-    let samples: Vec<FrondSample> = (0..=segments)
+    (0..=FROND_SEGMENTS)
         .map(|k| {
-            let t = k as f32 / segments as f32;
+            let t = k as f32 / FROND_SEGMENTS as f32;
             let tangent = Vec3::new(axis.x, axis.y - t * t * FROND_BEND * lever, axis.z).normalize_or(axis);
             // The roll direction carried along the bow, so the leaflets' plane turns with it.
             let right = (roll - tangent * roll.dot(tangent)).normalize_or(roll);
@@ -884,7 +887,30 @@ fn frond(mesh: &mut MeshData, point: &LeafPoint, coarse: bool) {
             centre += tangent * step;
             sample
         })
-        .collect();
+        .collect()
+}
+
+/// Where a leaf of `style` ends: its position for a card (whose `size` is the room it needs round
+/// it), the end of the midrib for a frond, which reaches `size` away from it. What a coarse level
+/// of detail takes the crown's extent from.
+pub(crate) fn leaf_end(point: &LeafPoint, style: LeafStyle) -> Vec3 {
+    match style {
+        LeafStyle::Frond => frond_samples(point).last().map_or(point.position, |tip| tip.centre),
+        _ => point.position,
+    }
+}
+
+/// One pinnate frond ([`LeafStyle::Frond`]): a midrib from the leaf point along
+/// [`LeafPoint::direction`], `size` long, that bows down by [`FROND_BEND`], as a double-sided ribbon,
+/// and a leaflet at each side of every sample of it past [`FROND_BARE`], a four-point lance that
+/// hangs [`FROND_HANG_DEG`] below the frond's plane and sweeps [`FROND_SWEEP_DEG`] toward the tip,
+/// longest near the middle. [`LeafPoint::rotation`] rolls the frond about its direction; at 0 its
+/// upper side faces up. A coarse level takes every [`FROND_COARSE_STRIDE`]th sample of the full
+/// midrib and widens its leaflets to cover the same length of it.
+fn frond(mesh: &mut MeshData, point: &LeafPoint, coarse: bool) {
+    let stride = if coarse { FROND_COARSE_STRIDE } else { 1 };
+    let samples: Vec<FrondSample> = frond_samples(point).into_iter().step_by(stride).collect();
+    let segments = samples.len() - 1;
 
     // The midrib: a ribbon, once for each side.
     for (sign, front) in [(1.0, true), (-1.0, false)] {
@@ -909,7 +935,7 @@ fn frond(mesh: &mut MeshData, point: &LeafPoint, coarse: bool) {
 
     let (sin_sweep, cos_sweep) = FROND_SWEEP_DEG.to_radians().sin_cos();
     let (sin_hang, cos_hang) = FROND_HANG_DEG.to_radians().sin_cos();
-    let aspect = FROND_LEAFLET_ASPECT * FROND_SEGMENTS as f32 / segments as f32;
+    let aspect = FROND_LEAFLET_ASPECT * stride as f32;
     for sample in samples.iter().filter(|s| s.t >= FROND_BARE) {
         let profile = FROND_LEAFLET_ENDS + (1.0 - FROND_LEAFLET_ENDS) * (std::f32::consts::PI * sample.t.powf(0.8)).sin();
         let reach = point.size * FROND_LEAFLET * profile;
@@ -1592,6 +1618,53 @@ mod tests {
         let (lowest, highest) = extent(Vec3::Y);
         assert!(lowest > -1e-3, "a vertical frond reaches {lowest} m below its base");
         assert!(highest > 0.95 * size && highest < 1.1 * size, "a vertical frond is {highest} m tall");
+    }
+
+    #[test]
+    fn a_frond_never_reaches_further_from_its_base_than_frond_reach_says() {
+        for coarse in [false, true] {
+            for direction in [Vec3::X, Vec3::Y, Vec3::NEG_Y, Vec3::new(1.0, 0.5, 0.2), Vec3::new(-0.3, 0.1, 1.0)] {
+                for rotation in [0.0, 1.0, 2.5] {
+                    let point = LeafPoint { direction, rotation, size: 4.0, ..point() };
+                    let far = frond_mesh(&point, coarse)
+                        .positions
+                        .iter()
+                        .map(|p| (*p - point.position).length())
+                        .fold(0.0, f32::max);
+                    assert!(
+                        far <= FROND_REACH * point.size,
+                        "coarse {coarse}, direction {direction}, roll {rotation}: {far} m of a {} m frond",
+                        point.size
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_coarse_frond_lies_inside_the_box_of_the_full_one_to_a_centimetre() {
+        let bounds = |mesh: &MeshData| {
+            mesh.positions
+                .iter()
+                .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)))
+        };
+        for direction in [Vec3::X, Vec3::Y, Vec3::new(1.0, 0.5, 0.2), Vec3::new(-0.3, 0.1, 1.0), Vec3::new(0.6, -0.4, 0.5)] {
+            let point = LeafPoint { direction, size: 4.5, ..point() };
+            let (fine_lo, fine_hi) = bounds(&frond_mesh(&point, false));
+            let (lo, hi) = bounds(&frond_mesh(&point, true));
+            let overshoot = (fine_lo - lo).max(hi - fine_hi).max_element();
+            assert!(overshoot < 0.01, "direction {direction}: the coarse frond reaches {overshoot} m beyond the full one");
+        }
+    }
+
+    #[test]
+    fn the_end_of_a_frond_is_where_its_midrib_ends_and_a_card_ends_at_its_position() {
+        let point = LeafPoint { direction: Vec3::new(1.0, 0.3, 0.0), size: 4.0, ..point() };
+        let end = leaf_end(&point, LeafStyle::Frond);
+        let reach = (end - point.position).length();
+        // A bowed midrib is a little shorter between its ends than along it, never longer.
+        assert!(reach > 0.7 * point.size && reach <= point.size + 1e-4, "{reach} m of a {} m midrib", point.size);
+        assert_eq!(leaf_end(&point, LeafStyle::SingleQuad), point.position);
     }
 
     #[test]
