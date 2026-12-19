@@ -7,6 +7,36 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+A palm is a palm: a trunk bare to its top under a rosette of arching feathered fronds (`docs/research/palm-fronds.md`).
+
+### Added
+
+- **`LeafStyle::Frond`: a pinnate leaf, a bowed midrib with a pair of leaflets at every step** (`docs/research/palm-fronds.md`;
+  de Reffye et al. 1988, doi 10.1145/378456.378505, on Corner's model, and SpeedTree's Frond generator, a mesh laid along
+  a curved spine). The leaf's `size` is the frond's length and its direction the way it points, rolled by the leaf's
+  rotation; the midrib bows the way wood does (`Node::axis`), so a frond that points up stays straight and a flat one
+  arches over, and a leaflet pair stands at each of 14 steps (7 in the coarse levels of detail) past the bare base, each a
+  four-point lance, hanging and sweeping toward the tip, both sides drawn. A frond is about 160 triangles (84 coarse)
+  however long it is, where a card for each of its leaflets was about eight times that in the prototype of this palm
+  (27 000 foliage triangles). It is for a few big leaves, not a crown of hundreds. It wears no scan and no veins (as
+  `NeedleCluster` does not), and wind, seasons, snow, falling leaves, fire, pools, impostors and `GpuGrowth` take it as any
+  leaf mesh. `gallery` renders it in the `leaf_*` and `leafplace_*` scenarios (536 now).
+
+### Changed
+
+- **The palm preset is a palm** (D-083, an assumed owner decision recorded in `qa/visual_findings.md`). It was seven
+  skeleton nodes, six hair-thin sticks of wood with one oval card each (96 foliage triangles) and did not read as a palm
+  from any side. It is now one 12 m bare trunk under a rosette of about twenty fronds (`style: Frond`, `leaf_size` 4.5)
+  on 0.1 m petioles: `trunk` height 6 -> 12, radius 0.35 -> 0.28, taper 0.35 -> 0.2, randomness 0 -> 0.15, twist 0 -> 20;
+  `branches` start 0.85 -> 0.96, end 0.98 -> 1.0, density 8 -> 44, length 0.6 -> 0.1, angle 60 -> 62, radius_ratio
+  0.28 -> 0.3, up_attraction -0.2 -> 0.3, crown_angle_variation 0 -> -3, stiffness 0.5 -> 1.0; `foliage` density 1.5 ->
+  1.0, leaf_size 1.05 -> 4.5, droop 0.4 -> 0.5, rotation_variation 0.2 -> 0.05; `growth` branch_fraction 0.35 -> 0.25,
+  leaf_threshold 0.5 -> 0.1 (the crown opens a year and a half sooner after the trunk tops out). A mature palm is 2 398
+  wood and 3 360 foliage triangles (796 and 96 before), 540 and 840 at level 1, 140 and 588 at level 2, built in
+  0.2 ms (0.03 ms before); every other preset's mesh and picture is unchanged. A palm sapling is still a bare pole until
+  year four: the growth model births a branch when the trunk reaches its attachment, so a terminal crown needs a change
+  there (the next item). **Breaking:** `LeafStyle` gains a variant, so an exhaustive `match` on it needs an arm.
+
 ### Fixed
 
 - **The test helper that finds a branch's open ends no longer reads a closed ring as open** (#96,

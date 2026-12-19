@@ -116,6 +116,28 @@ fn a_fuller_curtain() -> bevy_flora::TreeParams {
 }
 ```
 
+### A palm's fronds: `LeafStyle::Frond`
+
+![The palm preset at 24 m: left as 0.48.0 drew it, a bare trunk with six thin sticks and an oval card on the end of each; right as 0.49.0 draws it, a tall slightly curved bare trunk under a rosette of about twenty arching feathered fronds](../media/palm.jpg)
+
+*`inspect --preset palm --mode tree --distance 24 --eye 3 --look 0.5 --yaw 20` as the 0.48.0 build (`--look 1.0`: a share of the tree's own height, and that tree is half as tall) and the build with fronds drew it.*
+
+A palm is a monopod (Corner's model: one trunk, no ramification) and everything that carries leaves is the crown on top of it; its leaf is a frond, a pinnate feather of two hundred leaflets on a midrib that arches under its own weight, and no card of any outline is one. `LeafStyle::Frond` draws that leaf as one mesh laid along a bowed spine, which is how SpeedTree's Frond generator does it, instead of a card for every leaflet: the leaf's `leaf_size` is the frond's length, the way it points is the way the midrib leaves, and the midrib bows down the way wood does (a frond that points straight up stays straight, a flat one arches over). A pair of leaflets stands at each of 14 steps past the bare base of the midrib (7 in the coarse levels of detail), hanging and sweeping toward the tip, both sides drawn: about 160 triangles a frond (84 coarse), where a card for each leaflet was about eight times that in the prototype of this palm. That is ten times a leaf card: the style is for a few big leaves a tree (a palm's twenty), not a crown of hundreds. It has no scan and no veins.
+
+The palm preset is that leaf on the end of about twenty short branches at the top of a bare 12 m trunk (`branches.start` 0.96, `length` 0.1, `leaf_size` 4.5, `droop` 0.5). A mature palm is 2 400 wood and 3 400 foliage triangles (oak: 8 400 and 13 400), 540 and 840 at the first level of detail, and builds in 0.2 ms. A palm sapling is a bare pole until its crown opens, as it was before: the growth model births a branch where the trunk reaches its attachment, and the palm's attaches at the top (terminal-crown growth is on the backlog).
+
+```rust,no_run
+use bevy_flora::{LeafStyle, TreePreset};
+
+fn a_smaller_crown() -> bevy_flora::TreeParams {
+    let mut palm = TreePreset::Palm.params();
+    palm.foliage.leaf_size = 3.0; // shorter fronds
+    palm.branches.density = 30.0; // fewer of them
+    assert_eq!(palm.foliage.style, LeafStyle::Frond);
+    palm
+}
+```
+
 ## Looks: natural, painterly, toon
 
 `TreeParams::style` (`RenderStyle`) changes how a tree is lit, not its shape; every preset is `Natural`. `Painterly` gives each leaf the normal that points out of the centre of its own clump (the leaves of one primary branch, the leader or one half of a split) instead of out of the crown's centre, so a crown reads as a cluster of rounded masses, each with a lit side and a shaded side; the lighting is the same physically based lighting as `Natural`. `Toon` keeps those normals, cuts the light of each directional light into three bands (0.15, 0.55 and 1 at `N·L` of 0 and 0.5) times its shadow and the surface colour, keeps the light that comes through backlit leaves, and darkens every surface toward its silhouette with an ink rim. Point and spot lights do not light a toon. Pools, impostors, `GpuGrowth` and growing trees draw them all; without the renderer's plugins (the plain-material fallback) a toon is lit as a painterly tree.
