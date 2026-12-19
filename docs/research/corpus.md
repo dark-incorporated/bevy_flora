@@ -228,3 +228,16 @@ what it rests on; this file only says what exists. Newest additions last in each
   the texture cuts).
 - The last 200 `catalog_recent` events were re-read on 2026-11-25 (2026-11-17 to 2026-11-20 again: nothing on trees, plants,
   foliage, phenology, fire, impostors, wind or felling).
+
+## Palms, fronds and monopodial architecture (`LeafStyle::Frond`, the palm preset)
+
+- `10.1145_378456.378505`: de Reffye, Edelin, Francon, Jaeger and Puech 1988, "Plant Models Faithful to Botanical Structure and
+  Development", SIGGRAPH 88 (Corner's model: "one order 1 axis and no ramification at all. These plants are monopods; examples
+  include coconut trees and date palm trees", citing Halle, Oldeman and Tomlinson's architectural models; quoted with `cite`).
+- `book_real_time_rendering_4th_akenine`: Akenine-Moller et al., *Real-Time Rendering*, 4th ed., 6.6 (SpeedTree "represent[s] and
+  simplif[ies] a model with large meshes of alpha-textured sets of leaves and limbs", alpha to coverage "for overlapping grassy
+  fronds"; quoted with `cite`).
+- `10.1371_journal.pone.0140384`: a palm-leaf physiology paper, read and not used (nothing on the leaf's shape).
+- Not in the corpus, read as web pages: the Missouri Botanical Garden *Cocos nucifera* page and SpeedTree's "Frond generator"
+  manual page (both cited in `palm-fronds.md`). The last `catalog_recent` re-scan (2026-12-19) found no palm, frond or
+  monopodial-architecture paper; Halle, Oldeman and Tomlinson 1978 and Corner 1966 are pending.

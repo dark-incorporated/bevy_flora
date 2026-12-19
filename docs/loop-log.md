@@ -2004,3 +2004,108 @@ dev builds and the gate went into the kept target directory). Leftovers of earli
 `/Users/ladvien/.local/state/dark-inc-docs/20261122T0456Z/wt/bevy_flora` (branch `docs/regenerate-20261122T0456Z`, at `42ec6a4`, 86 MB, **47 uncommitted changes** including `.github/workflows/ci.yml`,
 `.omp/commands/build-loop.md`, `AGENTS.md`, `CLAUDE.md` and `Cargo.toml`: not a removal candidate), `~/target/flora-loop/package/tmp-crate` (8.2 MB, from iteration 17's publish at 18:57),
 `/tmp/f13_catalog_recent.txt` (128 KB, iteration 13's), `wiggum/parked-pass-9-20261102-054127` (stale), and the branches `loop/iter-4` to `-18` (not deleted).
+
+## Iteration 19 — 2026-12-19 — A palm is a palm: `LeafStyle::Frond` and a palm that reads as one (D-083)
+
+**What changed and why it ranked first.** The filed-issue list was empty (`gh issue list` printed nothing; no `consumer` issue, no open enhancement), so the pass's item came from
+looking at the pictures: the twenty `mature_*` scenarios of the base (`0e51f9b`) at three bearings. Four presets are thin (redwood, birch, Japanese maple, bonsai) but each is
+recognisably itself; **`mature_palm` was not a palm** from any side: seven skeleton nodes, six hair-thin sticks of wood about 3.6 m long with one oval card at the end of each (96
+foliage triangles). A game developer who drops the palm into a beach scene, which is the first thing a palm is for, gets six lollipops. The cause is the leaf, not the wood: a
+palm's leaf is a frond, a feather of two hundred leaflets, and no card of any outline is one. It now is one 12 m bare trunk under a rosette of about twenty arching fronds. The
+generator feature is **`LeafStyle::Frond`** (`src/foliage.rs` `frond`, `FROND_*`): a midrib ribbon of 14 steps that bows down the way wood does (`Node::axis`: a frond that points up
+stays straight, a flat one arches over) with a lance-shaped leaflet pair at each step, both sides drawn, about 160 triangles a frond (84 in the coarse levels). `LeafPoint`
+carries everything it needs, so `GpuGrowth` (which deforms the CPU mesh), pools, impostors, wind, seasons, snow, falling leaves and fire take it as any leaf mesh and **no shader
+or GPU code changed**. The preset's literals changed with it (CHANGELOG `Changed` and D-083 list every field). Runner-up: terminal-crown growth (a palm sapling is a bare pole until
+age 4.2, below), a change to the growth model on both the CPU and the GPU, bigger than this and a different one; the look came first because a sapling is seen for a minute of
+a palm's life and the mature tree is what a scene is dressed with. The preset-only alternative (a palm from `AllBranches` cards, one card per leaflet) built in the prototype
+at about 27 000 foliage triangles a tree and also conflicted with the protected `foliage_preset_palm`, so it was dropped.
+
+**Sources** (`docs/research/palm-fronds.md`; `corpus.md` gains a palm section). Botanical architecture: de Reffye, Edelin, Francon, Jaeger and Puech 1988, "Plant Models Faithful to
+Botanical Structure and Development", SIGGRAPH 88 (`10.1145_378456.378505`, in the corpus; the passage on Corner's model, "one order 1 axis and no ramification at all. These
+plants are monopods; examples include coconut trees", checked with `cite`). Species: Missouri Botanical Garden, Plant Finder, *Cocos nucifera* (a branchless, often-curved trunk under
+a crown of pinnate, downward-arching fronds; 50 to 100 ft tall, 20 to 40 ft across; web source, not in the corpus). Shipping practice: the SpeedTree Modeler manual, "Frond
+generator" (a mesh laid along a curved spine; web source) and Akenine-Moller et al., *Real-Time Rendering*, 4th ed. (`book_real_time_rendering_4th_akenine`, 6.6: alpha-tested
+cutouts and alpha to coverage "for overlapping grassy fronds"; quote checked with `cite`). The corpus holds one palm-leaf paper (`10.1371_journal.pone.0140384`, a physiology
+study), not used. HomeStill answered every query; the last `catalog_recent` re-scan (2026-12-19) found no palm, frond or monopodial-architecture paper. Pending index: Halle, Oldeman and Tomlinson
+1978 and Corner 1966 (cited by de Reffye, not in the corpus), and the two web sources above.
+
+**Numbers** (`/tmp/f19`: `before/` and `after/` galleries, `probe/`, `critique.md`; removed with the scratch). The tree checklist, base against this change:
+
+- **Completeness.** PNGs 532 -> 536 = `stats.tsv` rows 532 -> 536 = the scenario count (+4: `leaf_Frond` and `leafplace_Frond_*`); PNGs under 100 KB 0 -> 0; `CAPTURE_TIMEOUT` and
+  `BLANK_CAPTURE` 0 -> 0.
+- **Mesh flags.** `-` in all 532 before and all 536 after: `EMPTY_TRUNK`, `NONFINITE`, `BELOW_FLOOR`, `INSIDE_OUT`, `HULL_TRIS`, `NO_BRANCHES`, `NO_LEAVES_MATURE` all 0 -> 0.
+- **Changed images** (compared below the caption, which carries the scenario count, 1/532 -> 1/536, so every file differs byte for byte; `/tmp/f19/galhash.sh`): 509 of the 513
+  non-palm pictures are identical to the base's; the 19 palm scenarios changed (all read by me, below); the other four (`painterly_oak`, `painterly_maple`, `toon_oak`, `toon_maple`) differ
+  between two full runs and are the harness flake D-075 recorded on those scenarios (rendered in one run, the base and the new binary give identical pictures).
+- **Geometry** (`stats.tsv` columns 1-10): identical for all 513 scenarios outside the palm. `mature_palm`: nodes 7 -> 22, wood 677 v / 796 t -> **2 164 v / 2 398 t**, foliage 108 v / 96 t ->
+  **5 628 v / 3 360 t**, bounding box 7.3 m -> 16.7 m tall, 5.5 m -> 9.9 m across (oak, for scale: 121 nodes, 8 440 + 13 408 t, unchanged). Palm levels of detail (probe, 20 presets x 3 ages,
+  both binaries): level 1 310 + 64 -> 540 + 672 t, level 2 136 + 64 -> 140 + 588 t; the other 58 of the 60 lines (19 presets at all three ages, and the palm at age 2) identical.
+- **Determinism.** Two runs of the palm scenarios: columns 1-10 and the pictures identical.
+- **GPU parity** (`compare_gallery`, the 7 CI scenarios + 19 palm scenarios, CPU against `--gpu`, 26 pairs): the CI seven are iteration 17's figures to the digit (mean of means 0.098,
+  worst 0.201 of 255, `grow_oak_6`); the palm's worst is `pipeyoung_palm_5` at 0.252, the other palm pairs at most 0.046 (26 images: mean of means 0.039, worst close 98.78%). No `ERROR`.
+- **Cost.** Build probe, best of 80: palm **0.031 -> 0.214 ms** (the change's point: 3 360 foliage triangles for 96); every other preset's median over six alternating runs within +3.1% of the
+  base's (oak +3.1%, spruce +3.1%, maple +0.3%, willow +1.6%; a first single-run pass ranged -13% to +13% on load alone). Forest bench, three runs each, medians of the per-run medians
+  (ms/frame; cpu ms/frame in brackets): `pool` 10 000 oaks 7.15 -> 5.29 (16.83 -> 14.10), `naive` 1 000 oaks 38.91 -> 39.70, +2.0% (22.22 -> 22.08), `gpu-live` 300 oaks (`--trees 300`:
+  the default 10 000 never prints) 176.3 -> 173.2 (231.3 -> 232.3); palms: `pool` 10 000 palms 7.07 -> 5.87, `gpu-live` 300 palms 170.9 -> 178.5, +4.5% (one run each). The machine was
+  at load 15 to 280 from other sessions' builds, so the spread is the load's; no mode regressed past the 5% bar by more than that spread. **The bench, the gallery and the clips ran on
+  `4b07224`; the coarse-level fix `26cc62a` touches only level 1 and 2 of a `Frond` tree (below) and was gated and probed, not re-benchmarked.**
+- **Gameplay state.** Felling, fire, harvest, push, shakes, seasons, the index and the pool read what is drawn from the same meshes and the same `LeafPoint`s as before; their headless tests (410
+  in the gate) pass, and `every_leaf_is_one_card_and_falling_leaves_copy_it` gained a `Palm` case (additive) because a frond's leaf is one mesh, not one card.
+- **Warnings.** The gallery logs one `bevy_winit` "Skipped event Destroyed" line and two `bevy_asset` watcher lines (the binaries run from `/tmp`, no assets dir), before and after alike; no
+  `ERROR`, no `panicked`.
+- **The gate found a real bug** (`/tmp/f19/logs/old1/`): `lod::tests::levels_get_cheaper_and_keep_the_crown` failed for the palm (level 1 reached 0.122 m past level 0's box; level 2 was 0.776
+  of its width along x; the test asks 0.9 to 1.1 and a centimetre). The targeted runs of the frond tests had not touched it. Two causes: the coarse midrib was an Euler walk of 7 steps and a walk along a
+  down-bowing curve ends higher the longer its steps (0.12 of the length at 7 steps, 0.06 at 14), and a coarse level chooses the leaves that reach furthest by their position, which for a frond
+  is its base. Now a coarse frond takes every second sample of the full midrib, the tip pair keeps the full leaflet width (a wider one reached 0.04 m past the end), `leaf_end` gives the crown its
+  extent from the tips, and `Source::fit` scales by `FROND_REACH` (1.1; a test holds it). **The test is untouched**; three tests are added. Level 1 went from 840 to 672 foliage triangles.
+
+**Critique and verdict** (`/tmp/f19/critique.md`, read by me, not delegated: the 19 palm scenarios against the base's on contact sheets; one palm from three bearings, from the ground looking up, from above and
+close at 9 m; levels 1 and 2 (again after the fix); painterly, toon, dying, autumn and felled; the pool at six distances out to the impostor; a 400-palm plantation from 160 m; the crown opening at ages
+4.2 to 6.2; the four new leaf-style scenarios; `docs/media/palm.jpg` is the base and this change side by side). What reads: a bare, slightly curved trunk under a rosette of about twenty feathered
+fronds, old ones arching over and young ones upright in the middle; a star from below, a rosette from above; levels 1 and 2 keep the silhouette with fewer, larger fronds; the impostor and the plantation
+read as palms; dying browns and thins it; the crown opens a frond at a time. Flaws, and what was done about each: (1) **a palm sapling is a bare pole until age 4.2** (the base's was too: `age_palm_2` and `_4`):
+`growth.rs` births a branch when the trunk reaches its attachment and the palm's attaches at the top; fixing it is a terminal-crown change to the growth model, recorded as backlog item 1, in the note,
+the changelog and D-083, and not hidden by a preset literal; (2) close (2 to 5 m) the leaflets are flat sawtooth slabs, not folded blades: stylised like the crate's other low-poly leaves, a feather at 9 m;
+`FROND_SEGMENTS` 14 -> 20 would cost 40% more triangles for a view a game rarely has; recorded; (3) the crown is 0.8 of the tree's height across (the species about 0.4) and the tree 12 m (the species 15 to
+30 m): the crate's scale (oak 8 m), the owner's to change; (4) `Frond` on a crown of hundreds of leaves costs (`leaf_Frond` on the oak: 67 040 foliage triangles): the doc comment and the guide say it is for a
+few big leaves. Protected checks: `palm_values` and `foliage_preset_palm` unchanged and passing; no test loosened. Verdict: **GREAT** for the mature palm and its crown's growth.
+
+**README clips.** All eleven re-recorded from this change's release examples, per `AGENTS.md` step 2 (`capture_growth` growth, grove, seasons, shake, fell, fire, push, chop and harvest; `playground --demo`;
+`isometric --demo`; 59 to 111 s each under load). **Every GIF is byte-identical to the committed one** (none shows a palm), so none is committed; their rows in `docs/media/README.md` keep the file
+dates and get the release version at release. The new picture is `docs/media/palm.jpg` (1 280 x 540, 49 KB).
+
+**Gate** on the branch tree `4a5bddf` (`main` == `origin/main` == `0e51f9b` at the start and at the end, so the merged tree is the branch tree, the precedent of iteration 18): `cargo build`, `--features serde`,
+`--release` clean; `cargo nextest run --all-features --no-fail-fast` **410 passed** (400 at iteration 18; 0 failed); `cargo test --all-features --doc` 40 passed;
+`cargo clippy --all-targets --all-features -- -D warnings` clean (it caught `manual_is_multiple_of` on the new const assertion, fixed in `4a5bddf`); `RUSTDOCFLAGS=-D warnings cargo doc --no-deps
+--all-features` clean; `cargo build --examples` and `--all-features` clean; `cargo package --locked` 135 files, 5.9 MiB (4.1 MiB compressed), verified by a compile of the packaged crate, two `yanked`
+warnings for Cargo.lock entries (`async-executor 1.14.0`, `clipboard-win 5.4.1`, Bevy's dependencies, as in iterations 17 and 18). `cargo fmt --check` differs on 60 files of the base alike (the repo is not
+rustfmt-formatted; foliage.rs 150 hunks before and after). GPU smoke and gallery: above.
+
+**Commits** (`loop/iter-19`): `855b0a7` Research: palm fronds (on its own, first), `49ae1e0` `LeafStyle::Frond` and the palm (D-083), `c185fd5` docs (guide, gallery, CHANGELOG, D-083, corpus),
+`4b07224` the palm picture, `26cc62a` the coarse levels keep the crown, `4a5bddf` clippy's `is_multiple_of`. Sibling repositories: none touched.
+
+**Assumed decisions** (owner may override; in the commit body of `49ae1e0`, D-083 and the CHANGELOG): a palm is a bare 12 m trunk under about twenty pinnate fronds; the new `LeafStyle::Frond` variant (a
+semver-breaking addition: an exhaustive `match` on `LeafStyle` needs an arm, so 0.49.0, a minor bump before 1.0); the palm preset's literals (trunk, branches, foliage, growth) are changed to the values in
+D-083 -- `assumed owner decision`. No protected test was edited or loosened.
+
+### Ranked backlog after iteration 19
+
+1. **Terminal-crown growth** (new): a palm or cycad sapling is a bare pole until age 4.2 because `growth.rs` births a branch when the trunk reaches its attachment and a palm's attaches at the top; the CPU and
+   `GpuGrowth` share one model, so it is one change to both. Then a second pinnate preset (date palm) and a palmate fan (`LeafStyle::Fan`) would be cheap.
+2. **The thin presets** (new): redwood, birch, Japanese maple and bonsai are recognisable but sparse beside the oak in `mature_*`; the palm was the one that failed, these are the next.
+3. **Finish the willow (D-052)**, unchanged from iteration 18: the wisp above the dome, a six-point lance under 2 m, a flush window for the strand rate, a greener strand colour, the dome's own leaves beside the lances.
+4. **A glide with no per-tree cost** (iteration 11's item 2): a leaf marker so only leaf meshes are tagged, or a shared slot for trees that began together; the leaves a glide loses falling (`LeafBurst`).
+5. **Small, only if a consumer asks:** a slider range and a one-line label per `ParamField`; a seam copy bit-identical to vertex 0; the hull crown by leaf size; a `TreeShape` / `TreeLog` method that takes a
+   `Transform` (Sanctuary's `forest.rs` writes world-space capsules for a lying trunk by hand).
+
+**For Sanctuary and the editor.** The editor pins flora at rev `0e51f9b`, so it gets the palm by a rev bump (and a bump to 0.49.0 once published). No sibling repository references `LeafStyle` (grepped
+`~/dark-incorporated` and the Sanctuary clone), so the new variant breaks no one in the family; Sanctuary's palms, if any, change look with the preset: a 12 m tree where there was a 7 m one, 3 360 foliage triangles
+where there were 96.
+
+**Environment, for the next pass.** Every Rust build went to `/Volumes/rust_bucket/cargo-target` (`CARGO_HOME` beside it), as the machine rules say; the loop command's `/Users/ladvien/target/flora-loop` does not
+exist on this host. The internal disk was at 92% (40 GB free) at the start. Apple M5 (Metal), 10 cores, shared with other sessions' builds (load 15 to 280). Time by activity (wall clock; the passes run
+concurrently with other agents, so durations are upper bounds): **cold dev test build 43 min** (the one dominant cost: contended CPU, and a cold Bevy tree in a fresh target slot); release example builds ~6 min
+each for base and change; full gallery 12 min at load against 2.5 min at rest; palm, determinism and `--gpu` gallery runs ~6 min; forest bench ~40 min (a first attempt polluted by a concurrent build was
+discarded and rerun) plus `gpu-live` ~6 min; build probes ~5 min; clip recording ~13 min (11 clips); the gate three times (about 50 min cold, 9 min and 13 min warm after the coarse-level fix: the first run's
+`nextest` found the bug, the second's `clippy` found the assertion); **reverted or wasted ~16 min**: a release build of the probe with `--features serde`, the wrong feature set, which rebuilt Bevy. A script run
+with `cargo ... --all-features` reuses the cache of the gate's builds; any other feature set does not.

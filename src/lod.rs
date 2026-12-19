@@ -17,9 +17,9 @@ use bevy::ecs::prelude::{Component, ReflectComponent};
 use bevy::math::Vec3;
 use bevy::reflect::Reflect;
 
-use crate::foliage::{FoliageMeshes, LeafPoint, collect_leaf_points, crown_meshes_coarse};
+use crate::foliage::{FROND_REACH, FoliageMeshes, LeafPoint, collect_leaf_points, crown_meshes_coarse, leaf_end};
 use crate::mesh::branch::{Coarseness, skeleton_mesh_coarse};
-use crate::params::TreeParams;
+use crate::params::{LeafStyle, TreeParams};
 use crate::pipeline::{TreeMeshes, build_aged, trunk_top};
 use crate::skeleton::{Node, Skeleton, grow_skeleton};
 
@@ -159,13 +159,15 @@ pub(crate) fn coarse_levels(fine: &TreeMeshes, params: &TreeParams, lod: &LodSet
     } else {
         Vec::new()
     };
+    let ends: Vec<Vec3> = points.iter().map(|p| leaf_end(p, params.foliage.style)).collect();
     let source = Source {
         fine,
         points: &points,
+        ends: &ends,
         params,
         bounds: bounds(fine),
         reaching_nodes: reaching_nodes(&fine.skeleton),
-        reaching_leaves: extremes(points.len(), |i| points[i].position, |i| points[i].position),
+        reaching_leaves: extremes(points.len(), |i| ends[i], |i| ends[i]),
     };
     let lod1 = source.coarse(
         1,
@@ -189,6 +191,8 @@ struct Source<'a> {
     fine: &'a TreeMeshes,
     /// Every leaf of the full tree.
     points: &'a [LeafPoint],
+    /// Where each leaf ends (`leaf_end`): what the crown's extent is read from.
+    ends: &'a [Vec3],
     params: &'a TreeParams,
     /// Box around the full tree's wood and leaves; `None` for an empty tree.
     bounds: Option<(Vec3, Vec3)>,
@@ -250,7 +254,7 @@ impl Source<'_> {
         if let Some(reaching) = self.reaching_leaves {
             for (k, &leaf) in reaching.iter().enumerate() {
                 let (axis, high) = (k / 2, k % 2 == 1);
-                let at = |i: usize| self.points[i].position[axis];
+                let at = |i: usize| self.ends[i][axis];
                 let extent = at(reaching[axis * 2 + 1]) - at(reaching[axis * 2]);
                 let chosen_reach = chosen
                     .iter()
@@ -288,14 +292,18 @@ impl Source<'_> {
     }
 
     /// How much `point`'s leaf may be scaled (between 1 and `scale`) without
-    /// reaching outside the full tree's bounds. A leaf reaches at most its
-    /// `size` from its position.
+    /// reaching outside the full tree's bounds. A card reaches at most its
+    /// `size` from its position, a frond `FROND_REACH` times it.
     fn fit(&self, point: &LeafPoint, scale: f32) -> f32 {
         let Some((lo, hi)) = self.bounds else {
             return 1.0;
         };
+        let reach = match self.params.foliage.style {
+            LeafStyle::Frond => FROND_REACH,
+            _ => 1.0,
+        };
         let room = (point.position - lo).min(hi - point.position).min_element();
-        (room / point.size.max(1e-6)).clamp(1.0, scale)
+        (room / (point.size * reach).max(1e-6)).clamp(1.0, scale)
     }
 }
 
@@ -408,7 +416,7 @@ mod tests {
             if !(counts[0] > counts[1] && counts[1] > counts[2]) {
                 problems.push(format!("{name}: triangles {counts:?} do not decrease"));
             }
-            // A tree that is a few hundred triangles to begin with (a palm, a
+            // A tree that is a few hundred triangles to begin with (a bonsai, a
             // dead tree) is a trunk and a handful of branches; there is nothing
             // to drop that is not the tree.
             let budget = (0.15 * counts[0] as f32).max(SMALL_LEVEL_2_TRIANGLES as f32);
