@@ -829,7 +829,7 @@ const FROND_SEGMENTS: usize = 14;
 /// midrib passes through the same points as the full one and ends where it ends (an Euler walk
 /// of fewer, longer steps along a bowed curve ends higher).
 const FROND_COARSE_STRIDE: usize = 2;
-const _: () = assert!(FROND_SEGMENTS % FROND_COARSE_STRIDE == 0);
+const _: () = assert!(FROND_SEGMENTS.is_multiple_of(FROND_COARSE_STRIDE));
 /// The farthest any point of a frond (its leaflets included) lies from its base, as a share of
 /// its `size`: what a coarse level of detail needs to know to scale a frond up without taking it
 /// outside the crown's box.
