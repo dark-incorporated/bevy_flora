@@ -1069,7 +1069,7 @@ mod tests {
 
     #[test]
     fn every_leaf_is_one_card_and_a_card_holds_only_its_own_triangles() {
-        for preset in [TreePreset::Oak, TreePreset::Pine, TreePreset::Maple, TreePreset::Willow] {
+        for preset in [TreePreset::Oak, TreePreset::Pine, TreePreset::Maple, TreePreset::Willow, TreePreset::Palm] {
             let params = preset.params();
             let built = build_tree(&params, f32::INFINITY);
             let points = crate::foliage::collect_leaf_points(
