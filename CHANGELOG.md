@@ -7,6 +7,8 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-19
+
 A palm is a palm: a trunk bare to its top under a rosette of arching feathered fronds (`docs/research/palm-fronds.md`).
 
 ### Added
@@ -3319,7 +3321,8 @@ The first release.
   four-view renders and per-scenario statistics for visual QA) and `capture_growth` (the README
   clip).
 
-[Unreleased]: https://github.com/Ladvien/bevy_flora/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/Ladvien/bevy_flora/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/Ladvien/bevy_flora/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Ladvien/bevy_flora/compare/v0.47.1...v0.48.0
 [0.47.1]: https://github.com/Ladvien/bevy_flora/compare/v0.47.0...v0.47.1
 [0.47.0]: https://github.com/Ladvien/bevy_flora/compare/v0.46.1...v0.47.0
