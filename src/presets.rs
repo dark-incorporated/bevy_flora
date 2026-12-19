@@ -669,7 +669,9 @@ fn palm() -> TreeParams {
         },
         // The crown opens in the two and a half years after the trunk tops out, and a frond
         // leafs as soon as it has begun to grow.
-        growth: GrowthParams { branch_fraction: 0.25, leaf_threshold: 0.1, ..Default::default() },
+        // A palm's crown is born when its trunk tops out and the trunk is a bare pole before (D-083; the test
+        // `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out` pins it): no lead.
+        growth: GrowthParams { branch_fraction: 0.25, leaf_threshold: 0.1, crown_lead: 0.0, ..Default::default() },
         trunk_color: Color::srgb(0.545, 0.451, 0.333),
         bark: BarkParams { scan: Some(BarkScan::Palm), smooth_below: 0.0, fissured_above: 0.05 },
         style: RenderStyle::Natural,
