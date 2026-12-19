@@ -4,11 +4,18 @@
 //! topology ([`assign_birth_times`]); [`Skeleton::aged`] then produces the
 //! skeleton as it looks at any age. Progress is linear on purpose: a child's
 //! birth coincides exactly with its parent reaching `attach_t`, and a primary
-//! at height `y` is born exactly when the trunk reaches `y`.
+//! at height `y` is born exactly when the trunk reaches `y`, unless the tree's
+//! [`GrowthParams::crown_lead`] gives the crown a head start on the trunk.
 
+use bevy::math::Vec3;
 use bevy::reflect::Reflect;
 
-use crate::skeleton::{Node, NodeKind, Skeleton};
+use crate::skeleton::{Node, NodeKind, Skeleton, trunk_radius_at, trunk_wobble};
+
+/// The head start the crown has on a growing trunk unless a species says otherwise (`docs/research/crown-lead.md`): a
+/// sapling of any species has its first branches at the top of its stem, from about the second or third year's
+/// trunk, and not a bare pole until the stem has reached the height the crown stands at.
+pub const DEFAULT_CROWN_LEAD: f32 = 0.6;
 
 /// Timing of growth, in age units ("years").
 #[derive(Clone, Debug, PartialEq, Reflect)]
@@ -29,6 +36,15 @@ pub struct GrowthParams {
     /// Leaves appear once a node's length progress reaches this; leaf size
     /// scales to full at progress 1.
     pub leaf_threshold: f32,
+    /// How early the crown forms on a growing trunk, 0 to 1 ([`DEFAULT_CROWN_LEAD`] unless set). A
+    /// branch the trunk carries stands at a fraction `u` of the full trunk ([`Node::attach_t`]). At 0
+    /// it is born when the trunk has grown to `u` and stays there: a bare stem until the stem is as
+    /// tall as the crown's foot. At `lead` it is born when the trunk has grown to `u * (1 - lead)`,
+    /// sits at the trunk's tip while the trunk grows, and stays at `u` once the tip has passed it: a
+    /// young tree has its crown at the top of its stem, and the stem clears under it as it grows. At
+    /// 1 a crown is there from the first moment. A mature tree is the same at every value, and a tree
+    /// matures sooner the more lead it has ([`Skeleton::mature_at`]).
+    pub crown_lead: f32,
 }
 
 impl Default for GrowthParams {
@@ -40,6 +56,7 @@ impl Default for GrowthParams {
             child_duration_scale: 0.8,
             thickening_lag: 2.0,
             leaf_threshold: 0.5,
+            crown_lead: DEFAULT_CROWN_LEAD,
         }
     }
 }
@@ -57,9 +74,10 @@ pub fn assign_birth_times(skeleton: &mut Skeleton, growth: &GrowthParams) {
         let parent = &skeleton.nodes[parent_idx as usize];
         let (birth, duration) = match skeleton.nodes[i].kind {
             NodeKind::Trunk => unreachable!("trunk has no parent"),
-            NodeKind::Primary | NodeKind::Leader => {
-                (parent.duration * skeleton.nodes[i].attach_t, branch_duration)
-            }
+            NodeKind::Primary | NodeKind::Leader => (
+                parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.crown_lead),
+                branch_duration,
+            ),
             NodeKind::Split => (parent.birth + parent.duration, branch_duration),
             NodeKind::Sub | NodeKind::Strand => (
                 parent.birth + parent.duration * skeleton.nodes[i].attach_t,
@@ -90,7 +108,9 @@ impl Skeleton {
     /// (duration * thickening_lag))`, radii scaled by `radius_progress`, and
     /// trunk-attached starts pulled toward the trunk axis by the trunk's
     /// `radius_progress`. Nodes on a branch sit on the aged parent's (bent)
-    /// axis at their attachment distance. Indices are remapped; `child_count`
+    /// axis at their attachment distance. A branch the trunk carries stands on the trunk's axis at
+    /// `attach_t` of the full trunk, or, while the trunk is shorter than that and the tree has a
+    /// [`GrowthParams::crown_lead`], at the trunk's tip. Indices are remapped; `child_count`
     /// keeps the full-grown count, so terminal-branch leaves never move.
     /// The trunk is always kept (with `progress = 0` at `age <= 0`);
     /// `age = f32::INFINITY` returns a copy with every progress at 1; an age of `NaN` is 0.
@@ -121,7 +141,17 @@ impl Skeleton {
                 None => (node.start, node.anchor),
                 Some(p) => {
                     let parent = &nodes[p as usize];
-                    if parent.kind == NodeKind::Trunk {
+                    if parent.kind == NodeKind::Trunk && growth.crown_lead > 0.0 && parent.progress < node.attach_t {
+                        // Born before the trunk has reached its place: at the tip, on the axis, with
+                        // the tip's trunk radius under it (the same wobble and taper as the rings).
+                        let t = parent.progress;
+                        let (wobble_x, wobble_z) = trunk_wobble(&self.trunk, self.seed, t);
+                        let anchor = Vec3::new(wobble_x, t * self.trunk.height, wobble_z);
+                        let grown_radius = trunk_radius_at(&self.trunk, node.attach_t);
+                        let here = if grown_radius > 0.0 { trunk_radius_at(&self.trunk, t) / grown_radius } else { 1.0 };
+                        let radial = (node.start - node.anchor) * here * parent.radius_progress;
+                        (anchor + radial, anchor)
+                    } else if parent.kind == NodeKind::Trunk {
                         let anchor = node.anchor + shift[p as usize];
                         let radial = (node.start - node.anchor) * parent.radius_progress;
                         (anchor + radial, anchor)
@@ -153,7 +183,7 @@ impl Skeleton {
             });
         }
 
-        Skeleton { nodes }
+        Skeleton { nodes, trunk: self.trunk.clone(), seed: self.seed }
     }
 
     /// Age after which [`Skeleton::aged`] no longer changes anything.
@@ -297,5 +327,104 @@ mod tests {
         }
         assert_eq!(last, strands(&full));
         assert!(strands(&full.aged(2.0, &params.growth)) < last, "every strand is there at age 2");
+    }
+
+    /// The preset `preset` with `lead` for its `crown_lead`.
+    fn led(preset: TreePreset, lead: f32) -> crate::params::TreeParams {
+        let mut params = preset.params();
+        params.growth.crown_lead = lead;
+        params
+    }
+
+    /// The nodes the trunk carries: its primaries and its leader.
+    fn carried(skeleton: &Skeleton) -> impl Iterator<Item = &Node> {
+        skeleton.nodes.iter().filter(|n| matches!(n.kind, NodeKind::Primary | NodeKind::Leader))
+    }
+
+    #[test]
+    fn a_crown_lead_brings_births_forward_and_nothing_else_of_the_full_tree() {
+        for preset in [TreePreset::Oak, TreePreset::Spruce, TreePreset::Palm, TreePreset::Willow] {
+            let plain = generate_skeleton(&led(preset, 0.0));
+            let leading = generate_skeleton(&led(preset, 0.6));
+            assert_eq!(plain.nodes.len(), leading.nodes.len());
+            for (a, b) in plain.nodes.iter().zip(&leading.nodes) {
+                assert_eq!((a.start, a.anchor, a.length, a.direction), (b.start, b.anchor, b.length, b.direction), "{preset:?}: the grown tree moved");
+                let on_trunk = matches!(a.kind, NodeKind::Primary | NodeKind::Leader);
+                if on_trunk {
+                    assert!((b.birth - a.birth * 0.4).abs() < 1e-4, "{preset:?}: born at {} not {}", b.birth, a.birth * 0.4);
+                } else if a.parent.is_some_and(|p| matches!(plain.nodes[p as usize].kind, NodeKind::Primary | NodeKind::Leader)) {
+                    assert!(b.birth <= a.birth, "{preset:?}: a child is born later");
+                }
+            }
+            // A grown tree is the same at every lead.
+            let a = plain.aged(f32::INFINITY, &led(preset, 0.0).growth);
+            let b = leading.aged(f32::INFINITY, &led(preset, 0.6).growth);
+            for (a, b) in a.nodes.iter().zip(&b.nodes) {
+                assert_eq!((a.start, a.length), (b.start, b.length), "{preset:?}: the mature tree depends on the lead");
+            }
+        }
+    }
+
+    #[test]
+    fn a_carried_branch_rides_the_trunk_axis_below_the_tip_and_sits_on_the_trunk() {
+        for preset in [TreePreset::Oak, TreePreset::Spruce, TreePreset::Palm, TreePreset::Willow] {
+            for lead in [0.3, 0.7, 1.0] {
+                let params = led(preset, lead);
+                let full = generate_skeleton(&params);
+                let height = params.trunk.height;
+                for step in 1..=24 {
+                    let age = step as f32 * 0.25;
+                    let aged = full.aged(age, &params.growth);
+                    let trunk = &aged.nodes[0];
+                    let tip = trunk.progress;
+                    for n in carried(&aged) {
+                        let t = n.anchor.y / height;
+                        let (wx, wz) = crate::skeleton::trunk_wobble(&params.trunk, params.seed, t);
+                        let off_axis = (n.anchor.x - wx).hypot(n.anchor.z - wz);
+                        assert!(off_axis < 1e-4, "{preset:?} lead {lead} age {age}: anchor {off_axis} m off the axis");
+                        assert!(t <= tip + 1e-5, "{preset:?} lead {lead} age {age}: a branch at {t} above the tip {tip}");
+                        assert!(t <= n.attach_t + 1e-5, "{preset:?} lead {lead} age {age}: a branch above its own height");
+                        if tip < n.attach_t {
+                            assert!((t - tip).abs() < 1e-5, "{preset:?} lead {lead} age {age}: a branch at {t} is not at the tip {tip}");
+                        }
+                        // A primary starts on the trunk's surface under it; the leader is its continuation.
+                        let radius = if n.kind == NodeKind::Primary { crate::skeleton::trunk_radius_at(&params.trunk, t) * trunk.radius_progress } else { 0.0 };
+                        let horizontal = (n.start.x - n.anchor.x).hypot(n.start.z - n.anchor.z);
+                        assert!((horizontal - radius).abs() < 1e-4, "{preset:?} lead {lead} age {age}: {horizontal} from the axis, trunk {radius}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_carried_branch_climbs_no_faster_than_the_tip_and_never_drops() {
+        let params = led(TreePreset::Oak, 0.8);
+        let full = generate_skeleton(&params);
+        let rise = |s: &Skeleton| s.nodes[0].progress * params.trunk.height;
+        let step = 0.05;
+        let mut age = 0.0;
+        while age < params.growth.maturity_age {
+            let (a, b) = (full.aged(age, &params.growth), full.aged(age + step, &params.growth));
+            let tip_climb = rise(&b) - rise(&a);
+            for n in carried(&a) {
+                let later = b.nodes.iter().find(|m| m.kind == n.kind && m.birth == n.birth && m.attach_t == n.attach_t && m.direction == n.direction).expect("a branch does not vanish");
+                let climb = later.anchor.y - n.anchor.y;
+                assert!(climb >= -1e-5, "age {age}: a branch sank {climb} m");
+                assert!(climb <= tip_climb + 1e-4, "age {age}: a branch climbed {climb} m while the tip climbed {tip_climb}");
+            }
+            age += step;
+        }
+    }
+
+    #[test]
+    fn a_full_lead_has_the_crown_from_the_first_moment() {
+        let params = led(TreePreset::Palm, 1.0);
+        let full = generate_skeleton(&params);
+        let aged = full.aged(1e-3, &params.growth);
+        assert!(carried(&aged).count() > 0, "a palm of lead 1 has no fronds at once");
+        let none = led(TreePreset::Palm, 0.0);
+        let bare = generate_skeleton(&none).aged(1e-3, &none.growth);
+        assert_eq!(carried(&bare).count(), 0, "lead 0 should still have a bare stem");
     }
 }
