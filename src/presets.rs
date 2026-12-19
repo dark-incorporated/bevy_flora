@@ -207,6 +207,10 @@ impl std::fmt::Display for UnknownPreset {
 
 impl std::error::Error for UnknownPreset {}
 
+/// The `crown_lead` of the conifers (spruce, pine, cypress): a margin under the 0.3 at which a two-year spruce's lowest
+/// whorl reaches 35% of its height (`docs/research/crown-lead.md`). Every other preset takes the default.
+const CONIFER_CROWN_LEAD: f32 = 0.25;
+
 fn oak() -> TreeParams {
     TreeParams {
         seed: 42,
@@ -380,7 +384,8 @@ fn pine() -> TreeParams {
             color: Color::srgb(0.106, 0.302, 0.243),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        // Long, thin lower limbs like the spruce's: the same lead (see `spruce`).
+        growth: GrowthParams { crown_lead: CONIFER_CROWN_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.420, 0.267, 0.137),
         bark: BarkParams { scan: Some(BarkScan::Pine), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -669,7 +674,9 @@ fn palm() -> TreeParams {
         },
         // The crown opens in the two and a half years after the trunk tops out, and a frond
         // leafs as soon as it has begun to grow.
-        growth: GrowthParams { branch_fraction: 0.25, leaf_threshold: 0.1, ..Default::default() },
+        // A palm's crown is born when its trunk tops out and the trunk is a bare pole before (D-083; the test
+        // `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out` pins it): no lead.
+        growth: GrowthParams { branch_fraction: 0.25, leaf_threshold: 0.1, crown_lead: 0.0, ..Default::default() },
         trunk_color: Color::srgb(0.545, 0.451, 0.333),
         bark: BarkParams { scan: Some(BarkScan::Palm), smooth_below: 0.0, fissured_above: 0.05 },
         style: RenderStyle::Natural,
@@ -760,7 +767,8 @@ fn cypress() -> TreeParams {
             color: Color::srgb(0.208, 0.369, 0.231),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        // A narrow cone like the spruce's: the same lead (see `spruce`).
+        growth: GrowthParams { crown_lead: CONIFER_CROWN_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.290, 0.235, 0.165),
         bark: BarkParams { scan: Some(BarkScan::Cedar), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1043,6 +1051,9 @@ fn spruce() -> TreeParams {
             branch_fraction: 0.6,
             thickening_lag: 1.2,
             leaf_threshold: 0.15,
+            // The lowest whorls are the oldest and the longest, and a lead of 0.3 and over puts them past
+            // 35% of a two-year sapling's height, which `young_spruce_is_a_sapling_not_a_pole_of_wires` (D-031) refuses.
+            crown_lead: CONIFER_CROWN_LEAD,
             ..Default::default()
         },
         trunk_color: Color::srgb(0.380, 0.243, 0.141),
