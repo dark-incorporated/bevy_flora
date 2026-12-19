@@ -588,14 +588,14 @@ fn palm() -> TreeParams {
     TreeParams {
         seed: 42,
         trunk: TrunkParams {
-            height: 6.0,
-            radius: 0.35,
+            height: 12.0,
+            radius: 0.28,
             radial_segments: 8,
             height_segments: 6,
-            taper: 0.35,
+            taper: 0.2,
             taper_curve: 0.3,
             flare: 1.3,
-            randomness: 0.0,
+            randomness: 0.15,
             root_flare_count: 0,
             root_flare_spread: 0.0,
             root_flare_height: 0.15,
@@ -603,19 +603,22 @@ fn palm() -> TreeParams {
             leader_length: 0.15,
             leader_taper: 0.1,
             leader_has_branches: false,
-            twist: 0.0,
+            twist: 20.0,
         },
+        // Corner's model (de Reffye et al. 1988, doi 10.1145/378456.378505): one trunk, no
+        // ramification, a rosette of fronds at its top. A branch is a frond's petiole, a metre or
+        // so of wood; the frond itself is the leaf at its tip (`LeafStyle::Frond`).
         branches: BranchParams {
-            start: 0.85,
-            end: 0.98,
-            density: 8.0,
-            length: 0.6,
-            angle: 60.0,
-            radius_ratio: 0.28,
+            start: 0.96,
+            end: 1.0,
+            density: 44.0,
+            length: 0.1,
+            angle: 62.0,
+            radius_ratio: 0.3,
             taper: 0.9,
             phyllotaxis_angle: 45.0,
             randomness: 0.1,
-            up_attraction: -0.2,
+            up_attraction: 0.3,
             recursion: 0,
             sub_branch_count: 0,
             sub_branch_scale: 0.5,
@@ -624,10 +627,10 @@ fn palm() -> TreeParams {
             apical_dominance: 0.9,
             flatness: 0.0,
             angle_curve: 0.0,
-            crown_angle_variation: 0.0,
+            crown_angle_variation: -3.0,
             twist: 0.0,
             gravity_strength: 0.15,
-            stiffness: 0.5,
+            stiffness: 1.0,
             break_chance: 0.0,
             crown_shape: CrownShape::Cylindrical,
             crown_influence: 0.5,
@@ -649,22 +652,24 @@ fn palm() -> TreeParams {
         },
         foliage: FoliageParams {
             enabled: true,
-            style: LeafStyle::SingleQuad,
+            style: LeafStyle::Frond,
             placement: FoliagePlacement::TerminalBranches,
             orientation: LeafOrientation::FollowBranch,
-            density: 1.5,
+            density: 1.0,
             cluster_size: 2,
-            leaf_size: 1.05,
+            leaf_size: 4.5,
             leaf_size_variation: 0.2,
             radius_threshold: 0.3,
             height_falloff: 0.1,
-            droop: 0.4,
-            rotation_variation: 0.2,
+            droop: 0.5,
+            rotation_variation: 0.05,
             use_crown_density: false,
             color: Color::srgb(0.133, 0.545, 0.133),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        // The crown opens in the two and a half years after the trunk tops out, and a frond
+        // leafs as soon as it has begun to grow.
+        growth: GrowthParams { branch_fraction: 0.25, leaf_threshold: 0.1, ..Default::default() },
         trunk_color: Color::srgb(0.545, 0.451, 0.333),
         bark: BarkParams { scan: Some(BarkScan::Palm), smooth_below: 0.0, fissured_above: 0.05 },
         style: RenderStyle::Natural,
@@ -2145,6 +2150,48 @@ mod tests {
                 params.trunk.height
             );
         }
+    }
+
+    #[test]
+    fn the_palm_is_one_bare_trunk_under_a_rosette_of_arching_pinnate_fronds() {
+        // D-083 (`docs/research/palm-fronds.md`): the palm was six hair-thin sticks, each with one oval card (96
+        // foliage triangles). Corner's model (de Reffye et al. 1988): "one order 1 axis and no ramification at all",
+        // the crown a rosette at its top; the coconut's fronds are "pinnate, downward-arching" (Missouri Botanical
+        // Garden), 15 to 20 feet long, on a crown 20 to 40 feet across and a tree 50 to 100 feet tall.
+        let params = TreePreset::Palm.params();
+        for seed in [42, 1, 2, 3, 4] {
+            let params = TreeParams { seed, ..params.clone() };
+            let tree = crate::pipeline::build_tree(&params, f32::INFINITY);
+            let height = params.trunk.height;
+            let fronds = tree.skeleton.nodes.iter().filter(|n| n.kind == crate::skeleton::NodeKind::Primary).count();
+            assert!((12..=30).contains(&fronds), "seed {seed}: {fronds} fronds");
+            let triangles = tree.foliage.indices.len() / 3;
+            assert!(triangles >= 100 * fronds, "seed {seed}: {triangles} foliage triangles on {fronds} fronds: not pinnate");
+            let all = || tree.trunk.positions.iter().chain(&tree.foliage.positions);
+            let top = all().map(|p| p.y).fold(f32::MIN, f32::max);
+            let extent = |axis: fn(&bevy::math::Vec3) -> f32| {
+                all().map(axis).fold(f32::MIN, f32::max) - all().map(axis).fold(f32::MAX, f32::min)
+            };
+            let width = extent(|p| p.x).max(extent(|p| p.z));
+            // A tall bare trunk and a crown that spreads at its top, not a bush.
+            assert!(top <= 1.5 * height, "seed {seed}: the crown rises {top} m over a {height} m trunk");
+            assert!((0.4 * top..=top).contains(&width), "seed {seed}: the crown is {width} m across and the tree {top} m tall");
+            // No leaf below the crown, and the old fronds arch over the trunk's top and hang past it.
+            let lowest = tree.foliage.positions.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+            assert!(lowest > 0.5 * height, "seed {seed}: a leaf hangs {lowest} m up a {height} m trunk");
+            assert!(lowest < 0.95 * height, "seed {seed}: no frond hangs below the trunk's top ({lowest} m)");
+        }
+    }
+
+    #[test]
+    fn the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out() {
+        // The crown is born when the trunk reaches its top (growth.rs: a branch is born where it attaches), at year four, and
+        // a frond leafs as soon as it has begun to grow (`leaf_threshold`): a bare pole before, a crown in leaf half a year
+        // after, with no season of bare petioles between (they stood for a year and a half with the default threshold).
+        let params = TreePreset::Palm.params();
+        let leafless = |age| crate::pipeline::build_tree(&params, age).foliage.is_empty();
+        assert!(leafless(3.0));
+        assert!(!leafless(params.growth.maturity_age * params.growth.trunk_fraction + 0.5));
     }
 
     #[test]

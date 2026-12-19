@@ -148,7 +148,7 @@ impl TextureLibrary<'_> {
             let scan = foliage.scan.and_then(|scan| self.textures.leaves(images, scan));
             return Surface::leaves(params, scan, None);
         }
-        let leaf_shaped = !matches!(foliage.style, LeafStyle::NeedleCluster | LeafStyle::ClusterSphere);
+        let leaf_shaped = !matches!(foliage.style, LeafStyle::NeedleCluster | LeafStyle::ClusterSphere | LeafStyle::Frond);
         let venation = (leaf_shaped && foliage.shading.veins > 0.0).then(|| self.textures.venation(images));
         Surface::leaves(params, None, venation)
     }
