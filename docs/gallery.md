@@ -42,6 +42,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset willow --mode pool --distance 14 --eye 2.5 --fov 40 --yaw 20` as the 0.47.1 build and the build with strand leaves drew it (the crown's habit changed in 0.48.0, above): left, the 0.47.1 binary; right, with `FoliageParams::strand_density`, `strand_size` and `strand_angle` set as the preset sets them.*
 
+### A palm's fronds: `LeafStyle::Frond`
+
+![The palm preset at 24 m: left as 0.48.0 drew it, a bare trunk with six thin sticks and an oval card on the end of each; right as 0.49.0 draws it, a tall slightly curved bare trunk under a rosette of about twenty arching feathered fronds](media/palm.jpg)
+
+*`inspect --preset palm --mode tree --distance 24 --eye 6 --look 6 --yaw 20` as the 0.48.0 build and the build with fronds drew it.*
+
 ## [Forests](guide/forests.md)
 
 ### Planting a forest: `Scatter`
