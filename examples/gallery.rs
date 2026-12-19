@@ -134,6 +134,7 @@ fn scenarios() -> Vec<Scenario> {
         LeafStyle::ClusterSphere,
         LeafStyle::StarBurst,
         LeafStyle::NeedleCluster,
+        LeafStyle::Frond,
     ] {
         let mut params = preset(TreePreset::Oak);
         params.foliage.style = style;
@@ -172,6 +173,7 @@ fn scenarios() -> Vec<Scenario> {
         LeafStyle::ClusterSphere,
         LeafStyle::StarBurst,
         LeafStyle::NeedleCluster,
+        LeafStyle::Frond,
     ] {
         for placement in [
             FoliagePlacement::TerminalBranches,

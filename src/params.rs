@@ -40,6 +40,16 @@ pub enum LeafStyle {
     StarBurst,
     /// Six thin radiating quads (pine needles).
     NeedleCluster,
+    /// One pinnate frond, a palm's or a cycad's leaf: a midrib [`FoliageParams::leaf_size`] metres
+    /// long that leaves the leaf point along the leaf's direction and arches down under its own
+    /// weight (a frond that points straight up stays straight, a horizontal one bows far), with a
+    /// row of narrow leaflets down each side that hang below it. Unlike the other styles the
+    /// leaf's direction is the way the frond points, not the way a card faces; its rotation
+    /// rolls the leaflets about it. A frond costs a few dozen triangles where a card for every
+    /// leaflet costs hundreds ([`FoliagePlacement::TerminalBranches`] with
+    /// [`LeafOrientation::FollowBranch`] puts one on the end of each branch). It wears no scanned
+    /// leaf ([`FoliageParams::scan`]) and no veins.
+    Frond,
 }
 
 /// Where leaves are placed on the skeleton.
