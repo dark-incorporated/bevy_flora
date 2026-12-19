@@ -408,7 +408,7 @@ mod tests {
             if !(counts[0] > counts[1] && counts[1] > counts[2]) {
                 problems.push(format!("{name}: triangles {counts:?} do not decrease"));
             }
-            // A tree that is a few hundred triangles to begin with (a palm, a
+            // A tree that is a few hundred triangles to begin with (a bonsai, a
             // dead tree) is a trunk and a handful of branches; there is nothing
             // to drop that is not the tree.
             let budget = (0.15 * counts[0] as f32).max(SMALL_LEVEL_2_TRIANGLES as f32);
