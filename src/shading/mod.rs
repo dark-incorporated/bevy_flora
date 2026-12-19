@@ -396,7 +396,7 @@ impl FloraUniform {
         let s = &params.foliage.shading;
         let r = &params.wind;
         // The veins are drawn on leaf-shaped cards; the other styles' UVs are not a leaf.
-        let veined = !matches!(params.foliage.style, LeafStyle::NeedleCluster | LeafStyle::ClusterSphere);
+        let veined = !matches!(params.foliage.style, LeafStyle::NeedleCluster | LeafStyle::ClusterSphere | LeafStyle::Frond);
         let tint = s.transmission_tint.to_linear();
         let hull = matches!(params.crown, CrownStyle::Hull { .. });
         Self {
@@ -1102,6 +1102,14 @@ mod tests {
         assert_eq!(veins(LeafStyle::SingleQuad), 0.7);
         assert_eq!(veins(LeafStyle::NeedleCluster), 0.0);
         assert_eq!(veins(LeafStyle::ClusterSphere), 0.0);
+    }
+
+    #[test]
+    fn a_frond_wears_no_veins() {
+        let mut params = TreePreset::Oak.params();
+        params.foliage.style = LeafStyle::Frond;
+        params.foliage.shading.veins = 0.7;
+        assert_eq!(FloraUniform::new(&params).leaf.z, 0.0);
     }
 
     #[test]
