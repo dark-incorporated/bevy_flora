@@ -20,8 +20,8 @@ is no longer a flat disc (`docs/research/root-ridges.md`).
   trunk has a whole number of sides per ridge, at least 8 (`trunk_sides`: oak 8 -> 40, baobab 12 -> 48, redwood 12 -> 48,
   Japanese maple 6 -> 24), its flare has up to four rings above the ground of its own, closer together near the ground, and the ridge's height
   falls as `(1 - y / root_height)^2` (a concave run: steep at the trunk, low and long at the tip) where it fell linearly
-  (SpeedTree Modeler's branch generator makes the same three numbers, Number, Radius and Height of a flare, and sizes a trunk's
-  radial segments from them; Day et al. 2010, doi 10.48044/jauf.2010.020, on buttresses thickened "in the vertical plane" with
+  (SpeedTree Modeler's branch generator makes the same three numbers, Number, Radius and Height of a flare, and computes a
+  trunk's radial segments itself, from its radius; Day et al. 2010, doi 10.48044/jauf.2010.020, on buttresses thickened "in the vertical plane" with
   a "zone of rapid taper"). **`radial_segments` and `height_segments` are floors for a trunk with root ridges** (the oak has
   40 sides, not 8); set `root_flare_count` to 0 for a coarse trunk. The trunk above the ridges is round (the redwood was a
   12-gon). A grown tree's wood is 1.5% to 16% more triangles (oak 8 440 -> 9 224, redwood 9 792 -> 10 740, baobab 21 060 ->

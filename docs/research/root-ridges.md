@@ -122,8 +122,8 @@ Set before building, measured by a probe over the real mesh (`trunk_mesh`, `buil
 ## Deviations
 
 - `radial_segments` is no longer the exact number of vertices round a trunk that has root ridges (the doc comment says so): the ridges need whole
-  lobes. A flared tree's trunk has more sides than it asked for (a design default, SpeedTree sizes a trunk's radial segments from its flare and
-  radius too). A caller that sets root ridges and wants a low-poly trunk sets `root_flare_count` to 0.
+  lobes. A flared tree's trunk has more sides than it asked for (a design default; SpeedTree does not leave the count to the author either: its radial
+  segments are computed from the branch radius). A caller that sets root ridges and wants a low-poly trunk sets `root_flare_count` to 0.
 - `height_segments` is no longer the exact number of rings of a flared trunk, for the same reason.
 - The linear fall-off becomes a squared one; a design default that follows "the zone of rapid taper", set from the pictures.
 - **Found while building it, not planned:** the ring's seam vertex (the last of a ring, the first again) was computed at an angle of a full turn, whose
