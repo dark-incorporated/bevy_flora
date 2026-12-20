@@ -2126,3 +2126,82 @@ the local branch `loop/iter-19`. **Leftovers of earlier passes, listed and not t
 `docs/regenerate-20261122T0456Z`, at `42ec6a4`, 86 MB, **47 uncommitted changes**, nothing in it touched in the last two hours: not clean, not a removal candidate), `/Users/ladvien/.local/state/dark-inc-docs/check-20261122T0009Z`
 (260 KB of JSON), `/Volumes/rust_bucket/cargo-target/package/bevy_flora-0.47.0.crate` (4.1 MB, iteration 18's) and `package/tmp-crate` (15 MB, cargo's scratch, rewritten by this pass's packaging), the branch
 `wiggum/parked-pass-9-20261102-054127` (stale) and the branches `loop/iter-4` to `-19` (not deleted).
+
+## Iteration 20 — 2026-12-19 — A young tree has its crown at the top of its stem: `GrowthParams::crown_lead` (D-084)
+
+**What changed and why it ranked first.** The filed-issue list was empty (`gh issue list` printed nothing, no `consumer` issue), so the item came from the pictures. Iteration 19's backlog put
+terminal-crown growth first (a palm sapling is a bare pole), and the `young_1`/`young_2` contact sheets of every preset at ages 2, 4 and 6 showed that the palm is only the extreme case of
+what **every** preset does: the growth model births a branch when the trunk reaches the branch's attachment, so a tree is a leafless pole for a third to a half of its growth (the first leaf
+of a ten-year oak at year 3.375, birch 4.75, apple 4.375, cherry 4.0, redwood 4.625; at age 2 most presets have no branch at all). A game that plants and grows trees, which is what `GpuGrowth`
+and `TreeAge` are for, shows poles. **`GrowthParams::crown_lead`** (0 to 1): a branch the trunk carries (a primary or the leader), which stands at a fraction `u` of the full trunk, is born when the
+trunk has grown to `u * (1 - crown_lead)` and **rides the trunk's tip**, on the trunk's axis and at the trunk's radius there, while the trunk is shorter than `u`, then stays at `u`: the crown
+forms at the top of the stem and the stem clears under it as the tip rises (`assign_birth_times` and `Skeleton::aged` in `src/growth.rs`; `Skeleton` now carries the trunk's shape and the seed,
+`pub(crate)`, filled by `grow_skeleton`, copied by `aged` and `lod::prune`). 0 is the old model; the grown tree is the same at every lead; **`GpuGrowth` needed no change**: it deforms the
+mature mesh from the per-node state `Skeleton::aged` computes, so the GPU follows the CPU. Runner-up: the palm alone at lead 1 (blocked, below). `GrowthParams` gains a field, so the next
+release is 0.50.0.
+
+**Sources** (`docs/research/crown-lead.md`; HomeStill answered every query). Roggy, Heuret, Caraglio, Barthelemy 2005 (`10.1051/forest:2005048`: the juvenile stage of a tree is an unbranched stem
+bearing simple leaves on its last nodes, branching comes after) and the crown-base rise of Sumida et al. 2013 (`10.1093/treephys/tps127`) give the order; de Reffye et al. 1988 (`10.1145/378456.378505`, Corner's
+model: the palm seedling is a rosette that lifts on a stem) gives the extreme. What the model deviates from is recorded in the note's Deviations: a real branch stays where it is born and the lower crown dies back;
+this one is carried up to where it will stand at maturity, the same pictures with one number and the mature tree untouched.
+
+**Numbers** (`/tmp/f20`: `before/`, `after/`, `bench.txt`, `findings.md`, `critique.md`, removed with the scratch). Base `4d3fc7b` (0.49.0), measured against this change.
+
+- **Completeness and flags.** 536 -> 539 PNGs = `stats.tsv` rows = scenarios (+3: `extreme_leadnone_4`, `extreme_leadfull_2`, `extreme_leadfull_4`); PNGs under 100 KB 0; flags `-` in all 539 of the CPU run,
+  the second CPU run and the `--gpu` run; no `ERROR`, no `panicked`.
+- **Changed images** (below the caption): 132 of 536 scenarios changed counts, all aged trees (`age_*` 59, `grow_*` 17, `smoothyoung_*` 17, `pipeyoung_*` 17, `hull_*` 6, `painterlyyoung_*` 4, `toonyoung_*` 4,
+  `extreme_*` 3, `condition_*` 3, `strands_oak_4`, `strandleaf_willow_dense_6`); 17 more have equal counts and a different picture (`grow_pine_8`, `age_birch_8`, `age_maple_12`, `age_spruce_12`, ...: leaves
+  that were still growing at the old `mature_at` have finished, because births moved earlier); **0 `mature_*` and 0 `seed_*` changed**, and all 19 palm scenarios (lead 0) are identical to the base's.
+- **Determinism.** The second CPU run is byte-identical to the first below the caption (the D-075 flake did not show); `stats.tsv` columns 1-10 identical between the CPU, the second CPU and the `--gpu` runs.
+- **Timing of the model** (ten-year growth, first leaf, before -> after): oak 3.375 -> 2.375, maple 3.25 -> 2.375, willow 3.25 -> 2.375, apple 4.375 -> 2.875, cherry 4.0 -> 2.625, birch 4.75 -> 3.375, redwood 4.625 -> 3.375,
+  poplar 3.25 -> 2.875, pine 2.875 -> 2.625, spruce 1.75 -> 1.5, palm 4.125 (unchanged). `Skeleton::mature_at`: oak 14.09 -> 13.11, apple 13.13 -> 10.90, birch 11.70 -> 9.58, willow 13.81 -> 11.59, spruce 15.90 -> 14.55,
+  juniper 7.43 -> 5.99, fern 4.40 -> 3.44, shrub 7.19 -> 5.89, cypress 11.43 -> about 9.2 at 0.6 (it takes 0.25 now).
+- **GPU parity** (`compare_gallery`, CPU against `--gpu`): the full gallery 539 images mean of means 0.027, worst `grow_willow_7` 0.764, next `toonyoung_maple_5` 0.639; **the CI seven** (the seven CI filters,
+  one run, base binary on this machine against this change): mean of means 0.098 -> 0.169, worst 0.201 (`grow_oak_6`) -> 0.567 (`age_willow_6`), `age_willow_6` 0.084 -> 0.567, `grow_oak_6` 0.202, `smoothyoung_oak_4`
+  0.172, `smoothyoung_spruce_4` 0.105, `grow_oak_4` 0.011 -> 0.077, `pipeyoung_pine_5` 0.109 -> 0.044, `age_spruce_6` 0.017. **A small regression, inside the limits (mean 2.5, close 92%).** I read the
+  worst pair: the amplified difference of `age_willow_6` is scattered leaves, the wood and the trunk are pixel-identical, so the carried branches are placed alike; the willow's strand and flush leaves are in
+  transition at age 6 more often now that the crown is older. Not chased further; recorded as an open measurement (backlog 5).
+- **Cost.** Mature trees are unchanged, so a pool or a forest costs the same. Forest bench, three alternating runs each of the base and the new binary (`--offscreen --deterministic`), medians of the per-run medians
+  (ms/frame): `pool` 1 000 oaks 7.60 -> 7.62 (+0.3%), `naive` 1 000 oaks 37.04 -> 37.61 (+1.5%), `gpu-live` 300 oaks 156.4 -> 153.0 (-2.2%). No mode past 5%.
+- **Tests.** 414 in the gate (410 + 4 new in `src/growth.rs`). The gate found the conflicts: `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out` failed at the default 0.6 (the palm keeps 0) and
+  `young_spruce_is_a_sapling_not_a_pole_of_wires` failed at 0.6 on the spruce (a two-year spruce's longest primary is 1.35 m on a 3.33 m sapling; lead 0.3 passes at 0.350 of the height, the test asks under 0.35), so
+  the conifers take 0.25 (`CONIFER_CROWN_LEAD`). **No protected test was edited or loosened.**
+
+**Critique and verdict** (`/tmp/f20/critique.md`, read by me, not delegated: before/after front views of the oak, maple, willow, spruce, birch, poplar, apple, cherry, redwood, baobab and dragon tree at ages 2 to 12
+on contact sheets; 13 presets at 7 leads in a prototype (the choice of 0.6); a close-up of the junction of the carried branches with the trunk's top, an oak at age 2.5 and a maple at 3.5; the three new scenarios;
+a willow at age 6 on the CPU and on the GPU with the amplified difference; `docs/media/crown-lead.jpg`, the maple at ages 2, 3, 4 and 6 with and without the lead). What reads: **a leafy sapling with its crown at the top
+of the stem at ages 3 to 6** where the base showed a pole with a few thorns: the apple and cherry at age 4 are small trees, the maple at 4 and the willow at 6 are nearly full; the carried branches leave the trunk's top
+cleanly (no gap, no branch floating off the axis), the stem clears under the crown as the tip rises, and no branch slides faster than the tip. Flaws, and what was done about each: (1) **at age 2 of 10 the crown is a
+fan of bare thin spikes** at the tip of a pole: a branch leafs when it is half grown (`leaf_threshold` 0.5), so the earliest first leaf any lead gives is about year 1.9; the lead cannot fix it; recorded as D-086 and backlog item 1,
+not hidden with a bigger lead (at 0.7 and over the fan is worse); (2) the birch, poplar and redwood are still sparse at ages 4 to 6, their architecture, not the lead; (3) the palm is still a bare pole: lead 1 (the fronds from the
+first moment, Corner's model) looked right at 0.6 in the prototype but the protected palm test refuses it, **D-085, blocked**; (4) a tree matures sooner (`mature_at` falls 1 to 4 years in ten), so a pool built at a
+fraction of `mature_at` (Sanctuary's `grown_age`, below) is a little shorter at that fraction; (5) CPU against `--gpu` slightly further apart for a young willow (above). Verdict: **the crown at the top: GREAT for ages 3 and up;
+the change as a whole NOT YET**, because the first two years of a ten-year tree are still a pole with spikes, and that is the next item, a preset value (`leaf_threshold`) and not the crown's order.
+
+**README clips.** Not re-recorded: the pass makes no release (the last tag, v0.49.0, is 2 hours old: the 6-hour minimum), and `AGENTS.md` re-records at release. The `growth.gif` maple and the grove
+clip will change (a crown at the top from the start), so **the next release re-records all eleven**; noted here so that pass does not skip it. The new picture is `docs/media/crown-lead.jpg` (1 624 x 812, 101 KB).
+
+**Gate** on the branch tree `258de78` (the five commits below; `main` == `origin/main` + the research commit at the start, so the merge is a fast-forward in content): `cargo build` 894 s, `--features serde` 113 s, `--release` 140 s, all clean; `cargo nextest run --all-features --no-fail-fast` **414 passed** (410 at iteration 19; 0 failed; 14 s of tests); `cargo test --all-features --doc` 40 passed (the guide's snippets are not doctests: the new one in `docs/guide/growing.md` was compiled and run by hand as a scratch example, 0 primaries at age 1.5 without the lead, 8 with it, and then removed); `cargo clippy --all-targets --all-features -- -D warnings` clean (386 s); `RUSTDOCFLAGS=-D warnings cargo doc --no-deps --all-features` clean (169 s); `cargo build --examples` clean (1 059 s, a default-features Bevy build) and `--all-features` clean; `cargo package --locked` 135 files, 5.9 MiB (4.1 MiB compressed), verified by a compile of the packaged crate, the two `yanked` warnings for Cargo.lock entries as in iterations 17 to 19. `cargo fmt --check` differs on the base alike (the repo is not rustfmt-formatted). GPU smoke and gallery: above.
+
+**Commits** (`loop/iter-20`): `06898a4` Research: crown lead (on its own, first), `68187b1` the generator, its limits row and four tests, `1d2a9eb` the presets (conifers 0.25, palm 0), `8778970` `inspect --set` and three gallery
+scenarios, `258de78` the docs, then a docs-only commit with the guide snippet's age fixed and this entry; the merge, its gate and the clean-up are in the last paragraph. Sibling repositories: none touched.
+
+**Assumed decisions** (owner may override; in the commit bodies, D-084 and the CHANGELOG): a young tree has its crown at the top of its stem (opt-out `crown_lead: 0.0`, the old model to the bit); default 0.6, the
+conifers 0.25, the palm 0; a tree matures sooner as a consequence; an old `.tree.ron` or `.tree.yaml` without the field takes 0.6 (serde default) -- `assumed owner decision`. A semver-breaking field addition
+(`GrowthParams` is a struct with public fields), so 0.50.0 at the next release. No protected test was edited or loosened.
+
+### Ranked backlog after iteration 20
+
+1. **Leaves on a young shoot** (D-086, new): `leaf_threshold` 0.5 (a branch leafs when half grown) is what keeps years 1 to 2.4 of 10 bare; a preset value or a leaf at a branch's first node, and `leaves_never_disappear_as_a_tree_ages`
+   and `a_leaf_that_appears_grows_from_nothing` would be run first. With it the sapling would read as a tuft from year 1.
+2. **The palm's lead** (D-085, blocked on the owner): lift `assert!(leafless(3.0))` in `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out` and set the palm's `crown_lead` to 1.0; one assertion and one preset literal.
+   Then a second pinnate preset (date palm) and a palmate fan (`LeafStyle::Fan`).
+3. **The thin presets** (iteration 19's item 2): redwood, birch, Japanese maple, bonsai, cypress, poplar and baobab are sparse beside the oak at every age.
+4. **Finish the willow (D-052)**, unchanged: the wisp above the dome, a six-point lance under 2 m, a flush window for the strand rate, a greener strand colour, the dome's own leaves beside the lances.
+5. **GPU against CPU for a young willow** (new): `age_willow_6` 0.084 -> 0.567 of 255 with identical wood; find which leaves differ (the flush of strand leaves at a node's first turn is the suspect) before it grows.
+6. **Small, only if a consumer asks:** a `TreeShape` / `TreeLog` method that takes a `Transform` (Sanctuary's `forest.rs` writes world-space capsules for a lying trunk by hand); a glide with no per-tree cost.
+
+**For Sanctuary and the editor.** The editor pins flora at a rev and takes the lead by a bump (0.50.0 once published): its young trees get crowns, and its tree files without the field read as 0.6. Sanctuary's
+`grown_age(age, mature_at)` (a fraction of `mature_at` for the spruce, fir and cypress hulls, juniper and fern) feeds a falling `mature_at` (spruce 15.9 -> 14.6, juniper 7.4 -> 6.0, fern 4.4 -> 3.4): a tree
+built at the same fraction is a little shorter than before; a consumer that wants the old timing sets `crown_lead: 0.0` on the params. No sibling repository under `~/dark-incorporated` and no file of the Sanctuary clone in `/tmp/f20/sanc` names `GrowthParams` (grepped), so the new field breaks no one's build.
+

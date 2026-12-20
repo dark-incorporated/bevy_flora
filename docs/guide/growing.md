@@ -86,11 +86,12 @@ use bevy_flora::{NodeKind, TreeParams, TreePreset, generate_skeleton};
 let oak = TreePreset::Oak.params(); // crown_lead 0.6
 let mut waiting = oak.clone();
 waiting.growth.crown_lead = 0.0; // the crown waits for the trunk: a bare pole at this age
-let primaries_at_age_3 = |params: &TreeParams| {
-    let aged = generate_skeleton(params).aged(3.0, &params.growth);
+let primaries_at_age_1_5 = |params: &TreeParams| {
+    let aged = generate_skeleton(params).aged(1.5, &params.growth);
     aged.nodes.iter().filter(|n| n.kind == NodeKind::Primary).count()
 };
-assert!(primaries_at_age_3(&oak) > primaries_at_age_3(&waiting));
+assert_eq!(primaries_at_age_1_5(&waiting), 0); // the base's model: no branch yet
+assert!(primaries_at_age_1_5(&oak) > 0); // eight, at the top of the stem
 ```
 
 The presets take 0.6, the conifers (spruce, pine, cypress) 0.25 and the palm 0 (its crown opens when the trunk tops out). The lead has a price and a limit. A tree matures sooner, because births move earlier and durations do not: `Skeleton::mature_at` falls (an oak 14.1 to 13.1 in a ten-year growth), so a tree built at a fraction of `mature_at` is a little shorter than it was at that fraction; a game that wants the old timing sets 0. And a leaf still waits for its branch to be half grown (`leaf_threshold`), so the first leaf cannot come before year 1.9 of 10 whatever the lead; above about 0.7 the young crown is a fan of bare spikes before it leafs. `inspect --mode tree --age 2 --set growth.crown_lead=0.4` shows any value.
