@@ -277,3 +277,17 @@ and a young tree's branching order found what the note quotes:
 - The `documents` list (`added_after` 2026-12-19T12:00:00Z) showed no new document since the last pass: nothing to re-scan.
   None of the corpus papers is about a redwood's or a cypress's twig order; the preset values of those two are looks (a leaf
   card is a spray of needles), not sourced numbers.
+
+## Standing dead trees (`TreePreset::DeadTree`)
+
+Searches (`recall`, `discover`) for snag decay classes and what a standing dead tree keeps of its crown found what
+`docs/research/dead-tree.md` quotes:
+
+- `10.1186_1750-0680-6-14`: Domke, Woodall and Smith 2011, Carbon Balance and Management (the Forest Service inventory's five decay classes
+  of a standing dead tree: limbs, top, bark; acquired 2026-12-20; the passages checked with `cite`).
+- `10.1186_s42408-023-00175-6`: Reed et al. 2023, Fire Ecology (needle loss within two years of death and broken tops by year five;
+  already in the corpus, checked with `cite`).
+- `10.1371_journal.pone.0196712`: "When a tree falls: Controls on wood decay predict standing dead tree fall" (2018; in the corpus, not used).
+- Not acquired (no open-access copy, `acquire` answered so): `10.1016/j.foreco.2007.09.008` (decay-class dynamics of standing dead trees,
+  Quebec boreal forest) and `10.2737/nrs-gtr-97` (*Wood decay in living and dead trees: a pictorial overview*).
+- Web, not indexed: the SpeedTree Modeler 10 manual, "Branch generator properties", Break (Chance, Spot).

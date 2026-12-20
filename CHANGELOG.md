@@ -9,7 +9,8 @@ All notable changes to `bevy_flora`. The format follows
 
 A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), a grown redwood,
 cypress and birch have a crown, and so do the baobab, dragon tree, Japanese maple and bonsai (`docs/research/species-crowns.md`); a
-young baobab and dragon tree are in leaf from year 3 instead of year 6 (`docs/research/fork-lead.md`).
+young baobab and dragon tree are in leaf from year 3 instead of year 6 (`docs/research/fork-lead.md`), and the dead tree is a bare
+crown of stout limbs instead of a leaning post (`docs/research/dead-tree.md`).
 
 ### Added
 
@@ -34,6 +35,22 @@ young baobab and dragon tree are in leaf from year 3 instead of year 6 (`docs/re
 
 ### Changed
 
+- **The dead tree is a standing dead tree, not a post** (D-101, an assumed owner decision recorded in `qa/visual_findings.md`;
+  `docs/research/dead-tree.md`: Domke et al. 2011, doi 10.1186/1750-0680-6-14, whose decay classes 1 to 3 of a snag keep "limbs
+  and no fine branches", a trunk with "bark variable, sapwood sloughing" and often a broken top; Reed et al. 2023, on needles
+  and broken tops). `TreePreset::DeadTree` was a leaning grey pole with one or two stubs: over eight seeds 2 to 12 nodes, 1 to 2
+  primaries, 282 to 1 062 triangles, the wood 0.35 to 0.58 as wide as it is tall, and at seed 7 two nodes. It is a class-2 snag of
+  a broad-leaved tree now, by preset values only (no generator change), `src/presets.rs`: `trunk.height` 5.0 -> 7.0,
+  `trunk.radius` 0.4 -> 0.5, `trunk.taper` 0.35 -> 0.2, `branches.start` 0.2 -> 0.22, `end` 0.7 -> 0.95, `density` 0.8 -> 3.8,
+  `length` 0.4 -> 0.6, `radius_ratio` 0.35 -> 0.5, `up_attraction` 0.0 -> 0.3, `sub_branch_count` 2 -> 3, `length_variation`
+  0.35 -> 0.5, `gravity_strength` 0.4 -> 0.7; `branches.break_chance` stays 0.35 (a limb that breaks is a limb not drawn, so a
+  third of the limbs are missing, and a protected test holds it above 0.3), the twist, the grey bark and the absence of leaves
+  stay. Over the same eight seeds: 33 to 135 nodes, 8 to 16 primaries, 4 548 to 17 532 triangles, the wood 0.69 to 0.96 as wide
+  as it is tall; the default seed 42 goes from 5 nodes and 540 triangles to 105 and 14 556. The dead tree costs more to build
+  and to draw (`build_tree` 0.01 to 0.10 ms before, 0.33 to 0.94 ms now; an eight-variant `build_pool` 0.31 -> 2.25 ms on an
+  M5, best of nine), a pool of 10 000 of them the same CPU per frame as before (26.5 -> 25.2 ms), and it is a taller tree: a game
+  that placed the old one by its 5 m height finds it 40% taller (7 m). Sanctuary's snags use the spruce's skeleton and are not
+  touched. A snapped stub of a limb needs a generator feature (`break_chance` leaves the branch out; D-102).
 - **The birch, poplar, redwood, cypress and bonsai set `twig_lead` 0.6** (D-089, an assumed owner decision
   recorded in `qa/visual_findings.md`; a value of 1 is nearly the grown tree at year 4 of 10, 0.35 hardly differs from none).
   At year 2 of 10 the share of its grown leaves a tree carries is 62% for the birch, 82% for the poplar, 65% for the redwood
