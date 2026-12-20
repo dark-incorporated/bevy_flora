@@ -2225,3 +2225,88 @@ and contact sheets, the bench logs, the gate logs, the Sanctuary clone used for 
 remote branch `loop/iter-20`. **Leftovers of earlier passes, listed and not touched:** the worktree `/Users/ladvien/.local/state/dark-inc-docs/20261122T0456Z/wt/bevy_flora` (branch `docs/regenerate-20261122T0456Z`, at `42ec6a4`,
 **47 uncommitted changes**: not clean, not a removal candidate), `/Users/ladvien/.local/state/dark-inc-docs/check-20261122T0009Z` (JSON), `/Volumes/rust_bucket/cargo-target/package/bevy_flora-0.47.0.crate` (4.1 MB, iteration
 18's) and `package/tmp-crate` (cargo's scratch, rewritten by this pass's packaging), the branch `wiggum/parked-pass-9-20261102-054127` (stale) and the branches `loop/iter-4` to `-20` (not deleted).
+
+
+## Iteration 21 — 2026-12-19 — A leaf is born with its branch: `leaf_threshold` 0.5 -> 0.0 (D-086), and the crown box of a young terminal branch (D-087)
+
+**What changed and why it ranked first.** The filed-issue list was empty (`gh issue list --state open` printed nothing; #92 to #96 are closed), so the item came from iteration 20's own critique, its backlog's item 1:
+with the crown at the top of the stem a ten-year tree was still a fan of bare spikes in years 1 to 2.4, because `GrowthParams::leaf_threshold` was 0.5, a branch leafing only when half grown (the first leaf of a
+ten-year oak at year 2.375 whatever the lead). **`leaf_threshold` now defaults to 0** (`DEFAULT_LEAF_THRESHOLD`, `src/growth.rs`): a branch carries leaves from its birth and each leaf is the branch's share of its growth
+of a leaf's size (`node_leaf_scale`, which the CPU mesher, `GpuGrowth` and `TreeShape` all read, so **no shader and no GPU change**), every leaf easing in from nothing at its own turn along the branch as before.
+First leaf of a ten-year growth: oak, maple, willow 2.375 -> 0.625; apple 2.875 -> 1.125; cherry 2.625 -> 0.875; pine 2.625 -> 0.875; spruce 1.5 -> 0.625; birch 3.375 -> 1.625; poplar 2.875 -> 1.5; redwood 3.375 -> 1.625;
+cypress 3.125 -> 1.75. The spruce loses its explicit 0.15 (it was chosen for this look at the old default); the palm keeps 0.1 (a protected test). The mature tree, and the wood of every tree, are unchanged.
+The pass found **one defect by the tests, not by eye (D-087)**: `shape::tests::the_crown_holds_every_leaf_and_the_box_holds_the_crown_at_every_age` (protected) failed for the redwood at age 2, a leaf 1.3 cm below `TreeShape`'s
+crown box. `TreeShape::from_skeleton` spanned a `TerminalBranches` branch's tip padded by the leaf size, but `add_terminal_leaves` places leaves on the branch's last fifth: right for a grown twig, wrong for a short young
+one with small leaves (a redwood leader 0.34 m long, leaves up to 6.9 cm back, a pad of 3.4 cm). It was latent (a birch at 2.5 with `leaf_threshold` 0.25 already missed). The box now spans that stretch
+(`TERMINAL_LEAF_SPAN`, one constant for the generator and the box; `wood_span`, which also counts the axis points of a bent branch). Gameplay state (picking, culling) now agrees with what is drawn. **Runner-ups:** the palm's
+lead (D-085, blocked on a protected test), the thin presets (D-088, below: their twigs are born late, not their leaves), the willow (D-052), GPU against CPU for a young willow (it got worse, below).
+
+**Sources** (`docs/research/leaf-on-a-young-shoot.md`; HomeStill answered every query; the corpus scan found three new documents on 2026-12-19, none on trees). Botanical: Roggy et al. 2005 (`10.1051/forest:2005048`, stage 1 of a
+young tree: simple leaves on the last nodes); Fernandez-de-Una et al. 2018 (`10.1093/treephys/tpy041`, leaf development "recorded as completed when most leaves and needles were mature, i.e., fully unfolded and dark-green coloured":
+a leaf is a thing that grows over its own branch's life); a young oak flushes several times a season (`10.1371/journal.pone.0089724`). Shipping game: the SpeedTree Modeler manual, Leaf mesh generator, Growth, Timing: "Parent's start
+and end" (a leaf grows with its parent) against "In place" (full size at once, a pop); a web page, not in the corpus. Technical: Lengyel 2010 (`transvoxel_dissertation_lengyel2010`, the price of very small triangles) and this crate's own
+`node_leaf_scale`. What the model deviates from is in the note's Deviations: a real leaf expands faster than its shoot lengthens, the crate keeps one linear ramp and one number.
+
+**Numbers** (`/tmp/f21`: `before/`, `after/`, `after2/`, `after_gpu/`, `par/`, `bench*.txt`, `findings.md`, `critique.md`, `time_ab.tsv`, removed with the scratch). Base `3152699`, measured against this change.
+
+- **Completeness and flags.** 539 -> 540 PNGs = `stats.tsv` rows = scenarios (+1: `extreme_halfleaves_3`, the old timing at age 3); PNGs under 100 KB 0; flags `-` in all 540 of the CPU run, its repeat and the `--gpu` run (no `EMPTY_TRUNK`,
+  `NONFINITE`, `BELOW_FLOOR`, `INSIDE_OUT`, `HULL_TRIS`, `NO_BRANCHES` or `NO_LEAVES_MATURE`; the `hull_*` crowns keep `tiers * sides * 2` triangles at ages 2 and 5); `ERROR|panicked` 0; the only WARN lines are the three
+  benign ones (winit "Skipped event Destroyed", two asset-watcher "assets directory does not exist"), as in the base.
+- **Geometry.** Wood (nodes, trunk vertices, trunk triangles) identical in **all 539 shared scenarios**; foliage counts changed in 91 (every one an aged tree) and the bounding box alone in 8 more (leaves larger at the same count: the
+  redwood at 6, the shrub at 4, the five `hull_*` whose crown follows the leaf cloud); **every `mature_*` and `seed_*` row (80) identical in every column**, and their pictures at mean 0.000 of 255 (the PNG bytes all differ, by the
+  HUD's `(n/539)` -> `(n/540)`; `mature_oak` differs by 26 pixels of 1.2 million, the run-to-run noise D-075 records).
+- **Changed images.** `compare_gallery` base against change: 433 of 539 at mean 0.000, 106 above 0.0005, mean of means 0.224, worst `age_shrub_2` 6.27 (a leafier young shrub), then `age_juniper_2` 3.93, `hull_spruce_2` 3.46, the
+  young maple and oak variants 2 to 3.3. **I read them all** (below).
+- **Determinism.** Two full CPU runs: `stats.tsv` columns 1-10 identical over 540 rows, and the two runs' pictures compare at mean 0.000.
+- **GPU parity.** The CI seven, CPU against `--gpu`: mean of means **0.169 -> 0.222**, worst 0.567 -> **0.768** (`age_willow_6`; base binary re-measured today: 0.169 / 0.567 as iteration 20 had it). **Worse than before**,
+  recorded not hidden: still inside `compare_gallery`'s limits (mean 2.5, close 92%: worst 96.7%), wood identical, the amplified difference image scattered thin leaf specks, `age_willow_6` has 28% more triangles and 35% more
+  difference. The leaves are in the same places (`grown_leaves_and_flowers_match_the_cpu_meshers` holds every leaf and flower vertex of every preset at seven ages to the CPU mesher's and passes at the new default); **what drifts is
+  not found** (iteration 20's item 5, still open; [INFERENCE] a sub-millimetre shift of a sliver-thin lance moves many pixels). Full gallery, CPU against `--gpu`: mean of means 0.027 -> **0.035**, worst `grow_willow_7` 0.764 -> **0.977**.
+- **Cost.** `build_tree` (release, median of 40 interleaved builds, `leaf_threshold` 0.5 against 0.0 in one process, `time_ab.tsv`): a young tree takes **10 to 70% longer at ages 2 to 4** where it gains leaves (poplar age 3
+  0.73 -> 2.52 ms, 448 -> 17 184 leaf triangles; oak age 4 1.14 -> 1.37 ms, 2 976 -> 4 704; pine age 3 0.69 -> 0.98, spruce age 3 0.71 -> 1.23, cypress age 4 0.67 -> 1.07); about 0.1 to 0.14 microseconds per added foliage triangle;
+  at age 6 most presets are within noise (0.97 to 1.09) while the apple (1.41), spruce (1.32) and cherry (1.19) still gain leaves, at maturity the mesh is the same vertex for vertex (the `mature_*` rows), and the presets that
+  gain nothing (baobab, dragon tree, dead tree, bonsai) sit at 1.00. A trade, not a regression of the gate's kind: a growing tree builds the leaves it now has.
+- **Forest bench, measured on a loaded host; it cannot separate the base from the change.** `--offscreen --deterministic`, three alternating rounds of the base and the new binary, medians of the per-run medians (ms/frame; cpu ms in brackets): `pool` 10 000 oaks
+  15.15 (39.9) -> 21.95 (46.0) **+44.9%**, `naive` 1 000 oaks 76.42 (45.8) -> 76.51 (43.2) +0.1%, `gpu-live` 1 000 oaks, 200 frames 386.32 (482.6) -> 386.33 (487.7) +0.0%. The `pool` figure is host noise, not code: the host's 1-minute load
+  average ran 4 to 26 during this pass (other sessions' speech and build jobs; three attempts at the bench, the first with `gpu-live` at the wrong size and killed, the second at load 15 to 26, this the third); the base binary alone
+  spans 9.71 to 21.13 ms in its own three rounds, and four more alternating pairs of `pool` at load 3 to 5 read base 19.17, 15.86, 7.11, 10.74 against new 10.98, 13.34, 10.52, 10.90 (medians 13.30 -> 10.94, the new binary the faster); over all seven pairs
+  15.15 -> 13.34. What fixes the answer is that the pool draws mature trees, whose meshes are identical vertex for vertex (every `mature_*` and `seed_*` row of `stats.tsv`, their pictures at mean 0.000), through unchanged code
+  (`node_leaf_scale` is 1 at progress 1 whatever the threshold). **The 5% criterion is therefore not met by measurement on `pool` (+44.9% on the formal three rounds) and is recorded as unmeasurable on this host today**, not as passed.
+- **Gameplay state.** `TreeShape`'s crown box now holds every leaf of every preset at ages 0.5 to 4.5 with `leaf_threshold` 0 and 0.25 (`the_crown_holds_a_saplings_leaves_whatever_its_leaf_timing`, which fails with the
+  tip-only box, checked by mutation: the birch at 2.5 and the redwood at 2), and the protected shape test passes unchanged. The pool, `FloraIndex`, felling, fire, harvest and push read mature trees or the same skeleton and are
+  untouched (the 416 tests pass).
+- **Tests.** 416 in the gate (414 at iteration 20, 2 new: `foliage::tests::a_young_branch_carries_leaves_from_the_moment_it_is_born`, which for every preset taking the default checks a leaf a tenth of a year after the first
+  leaf-bearing branch is born and none with `leaf_threshold` 0.5, and the shape test above); 40 doctests (the guide's snippet is not one: compiled and run by hand as a scratch example, oak 680 leaf vertices at age 1.5 against 0
+  at 0.5, then removed). `young_spruce_is_a_sapling_not_a_pole_of_wires`, `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out`, `leaves_never_disappear_as_a_tree_ages` and
+  `a_leaf_that_appears_grows_from_nothing` pass unchanged. **No protected test was edited or loosened.**
+
+**Critique and verdict** (`/tmp/f21/critique.md`, read by me, not delegated: before|after front views at full frame of 21 changed scenarios, the front views of the other 85, the close-up quarter of the cherry, willow and apple, the
+willow's CPU, GPU and amplified difference, and `docs/media/leaf-on-a-young-shoot.jpg`, the maple at ages 1.5, 2, 3 and 4 with the old and the new timing). What reads: **a young oak, maple, apple, cherry, willow, shrub and juniper is a
+young tree in leaf**: at year 2 of 10 the oak and maple carry small leaves on the spikes at the top of the stem where there were bare wires, at year 4 the branches are leafy to their bases, the shrub and juniper are full by year 2;
+the leaves are small where the branch is short, sit on twigs and strand ropes (the close-ups), and no step shows between consecutive ages. C1 to C8: no finding (C6's "leaves on a still-very-short branch" is the deliberate behaviour:
+no full-size leaf sits on a stub). What does not read yet: **the terminal-twig presets**: birch at 2 to 4, poplar at 2, redwood at 4 to 6, cypress at 2 to 6, Japanese maple at 2 to 4, the spruce at 2, the bonsai, baobab and
+dragon tree are still a pole with a few leaves (`leaf_threshold` is already 0 for them; their twigs are born late), and `hull_cypress_2` is a lone stack of three thin tiers on a bare pole: D-088. **Verdict: GREAT for what the pass
+set out to do** (the bare crown stage of the broadleaf presets, mature trees bit-identical, no new flag, no pop, wood untouched), **NOT YET for the terminal-twig presets**, with GPU parity and the build time of a young tree
+recorded as costs.
+
+**Commits** (`loop/iter-21`): `790b9ac` and `116f207` the research (corpus section, then the note; on their own, first), `e7da8d8` the implementation (the default, the spruce, the maple example files, `TERMINAL_LEAF_SPAN` and
+`wood_span`, two tests, one gallery scenario), `9c5f7fc` the docs (CHANGELOG, the growing guide, `docs/gallery.md` and its picture, D-086, D-087 and D-088, the note's deviations), then this entry. Sibling repositories: none touched.
+
+**Assumed decisions** (owner may override; in the commit bodies, D-086 and the CHANGELOG): a leaf is born with its branch and grows with it, **default 0.0** (not the 0.25 the proposal named nor the spruce's 0.15: one rule without a number,
+and the pictures at 0.15 and 0 differ little); the old look is `leaf_threshold: 0.5` (the `extreme_halfleaves_3` scenario and the guide show it); a `.tree.ron` or `.tree.yaml` that lists the field keeps its value, one that omits it reads 0;
+the spruce takes the default, the palm keeps 0.1; `docs/media/leaf-on-a-young-shoot.jpg` is the picture. **Not a breaking change** (a default value, no new field); the next release is still 0.50.0 for `crown_lead`.
+
+### Ranked backlog after iteration 21
+
+1. **The terminal-twig presets** (D-088, new; iteration 19's "thin presets"): birch, poplar, redwood, cypress, Japanese maple, bonsai, baobab and dragon tree are poles with a few leaves young because their twigs are born late
+   (first leaf 1.5 to 7.9 of 10). Options in D-088: a crown lead of their own for the terminal presets, or a leader that carries leaves while it is the tip (a juvenile stem leaf: a leaf class, shedding).
+2. **GPU against CPU for a young willow** (iteration 20's item 5, now worse: 0.222 / 0.768 on the CI seven, 0.035 / 0.977 over the gallery): find what drifts (the flush of strand leaves at a node's first turn is the suspect) with a
+   probe that compares CPU and GPU leaf vertices of `age_willow_6` and `grow_willow_7`, now that more leaves are drawn.
+3. **The palm's lead** (D-085, blocked on the owner): lift `assert!(leafless(3.0))` in `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out`, set the palm's `crown_lead` to 1.0; then a date palm and a fan palm.
+4. **Finish the willow (D-052)**, unchanged: the wisp above the dome, a six-point lance under 2 m, a flush window for the strand rate, a greener strand colour, the dome's own leaves beside the lances.
+5. **Build time of a young tree** (new, small): a poplar at age 3 is 2.5 ms and 17 000 leaf triangles at a third of its life; if a game grows hundreds of saplings on the CPU the leaf count at a young age could take a cap
+   (`GpuGrowth` does not pay it).
+6. **Small, only if a consumer asks:** a `TreeShape` / `TreeLog` method that takes a `Transform` (Sanctuary's `forest.rs` writes world-space capsules for a lying trunk by hand); a glide with no per-tree cost.
+
+**For Sanctuary and the editor.** The editor and Sanctuary take the change by a version bump (0.50.0 once published): young trees are in leaf, their `TreeShape` crown boxes follow the leaves, and a tree file that lists
+`leaf_threshold` keeps its value. A consumer that wants the old timing sets `growth.leaf_threshold` to 0.5. No sibling repository under `~/dark-incorporated` was touched.
