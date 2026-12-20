@@ -836,6 +836,7 @@ pub(crate) fn trunk_alone(params: &TreeParams, node: &crate::skeleton::Node) -> 
     let prism = prism_sides(params);
     if let Some(sides) = prism {
         trunk_params.radial_segments = sides;
+        trunk_params.root_flare_count = 0;
     }
     let pieces = trunk_pieces(&trunk_params, node);
     let trunk = trunk_mesh_with(&trunk_params, node, params.seed, pieces, bark_tile(params));

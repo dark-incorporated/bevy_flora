@@ -100,9 +100,14 @@ pub struct TrunkParams {
     pub height: f32,
     /// Base trunk radius in metres.
     pub radius: f32,
-    /// Number of vertices around each trunk ring.
+    /// Number of vertices around each trunk ring. A trunk with root ridges
+    /// ([`root_flare_count`](Self::root_flare_count)) has at least eight vertices per ridge and a
+    /// whole number of them, whatever this says: a ridge needs the samples to be drawn, and a
+    /// caller who wants a coarse trunk sets `root_flare_count` to 0.
     pub radial_segments: u32,
-    /// Number of ring subdivisions along the trunk height.
+    /// Number of ring subdivisions along the trunk height. The root ridges of a flared trunk get
+    /// two to four of them between the ground and the top of the flare, packed toward the ground,
+    /// and the trunk's evenly spaced rings take over above.
     pub height_segments: u32,
     /// Top radius as a fraction of `radius` (0 = point, 1 = no taper).
     pub taper: f32,
@@ -116,7 +121,9 @@ pub struct TrunkParams {
     pub root_flare_count: u32,
     /// Radial extent of root ridges relative to the base radius.
     pub root_flare_spread: f32,
-    /// Height of the root ridges as a fraction of trunk height.
+    /// Height of the root ridges as a fraction of trunk height. A ridge runs out low and long: its
+    /// height above the ground falls as the square of the way up the flare that is left (Day et al.
+    /// 2010's "zone of rapid taper"). A flare shorter than a thousandth of the trunk is not drawn.
     pub root_flare_height: f32,
     /// How the trunk top is finished.
     pub termination: TrunkTermination,
@@ -128,6 +135,17 @@ pub struct TrunkParams {
     pub leader_has_branches: bool,
     /// Twist around the trunk axis from base to top, in degrees.
     pub twist: f32,
+}
+
+/// A root flare shorter than this share of the trunk's height is not drawn: it would be a flange one ring thick,
+/// and rings that close are slivers.
+const MIN_ROOT_FLARE_HEIGHT_SHARE: f32 = 1.0e-3;
+
+impl TrunkParams {
+    /// Whether the trunk has root ridges to draw: some ridges, a spread and a height that is more than a flange.
+    pub(crate) fn has_root_flares(&self) -> bool {
+        self.root_flare_count > 0 && self.root_flare_spread > 0.0 && self.root_flare_height >= MIN_ROOT_FLARE_HEIGHT_SHARE
+    }
 }
 
 impl Default for TrunkParams {
@@ -784,7 +802,8 @@ pub enum TrunkStyle {
     #[default]
     Round,
     /// Flat-shaded prisms: the trunk has `sides` faces (at least 3), branch tubes and collars at
-    /// most that many, no smoothing, and every triangle has its own vertices and face normal.
+    /// most that many, no smoothing, no root ridges, and every triangle has its own vertices and
+    /// face normal.
     Prism {
         /// Faces round the trunk.
         sides: u32,
@@ -846,7 +865,7 @@ impl TreeParams {
     /// [`FloraGround::footing`](crate::FloraGround::footing) stands a tree on.
     pub fn base_radius(&self) -> f32 {
         let flared = self.trunk.radius * self.trunk.flare;
-        if self.trunk.root_flare_count > 0 && self.trunk.root_flare_spread > 0.0 {
+        if self.trunk.has_root_flares() {
             flared * (1.0 + self.trunk.root_flare_spread)
         } else {
             flared

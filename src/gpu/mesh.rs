@@ -18,7 +18,7 @@ use super::state::GrowthState;
 use crate::foliage::{FoliageMeshes, foliage_meshes, leaf_points_for_node, leaf_ranks};
 use crate::mesh::MeshData;
 use crate::mesh::branch::{WoodPiece, WoodSpan, skeleton_mesh_with, tube_rings};
-use crate::mesh::trunk::{TrunkPieces, root_bulge_unit, trunk_ring_count};
+use crate::mesh::trunk::{TrunkPieces, root_bulge_unit, trunk_ring_count, trunk_sides};
 use crate::params::{FoliagePlacement, TreeParams, TrunkTermination};
 use crate::pipeline::aged_skeleton;
 use crate::skeleton::Skeleton;
@@ -157,7 +157,7 @@ fn tag_wood_span(
 
 fn tag_trunk(span: &WoodSpan, wood: &MeshData, params: &TreeParams, state: &GrowthState, tags: &mut [Tag]) {
     let trunk = &params.trunk;
-    let sides = trunk.radial_segments.max(3) as usize;
+    let sides = trunk_sides(trunk) as usize;
     let ring_len = sides + 1;
     let rings = trunk_ring_count(trunk) as usize;
     let cone = trunk.termination == TrunkTermination::PointedTip;
