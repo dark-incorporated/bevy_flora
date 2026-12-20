@@ -9,7 +9,8 @@ All notable changes to `bevy_flora`. The format follows
 
 A trunk's root ridges are drawn as ridges: the baobab's foot is no longer a flat six-pointed star of plates, and the baobab's trunk top
 is no longer a flat disc (`docs/research/root-ridges.md`). The spruce and the pine are full conifers instead of a pole with tufts
-(`docs/research/needle-width.md`).
+(`docs/research/needle-width.md`). The birch has a crown that starts low and the poplar a column to its tip
+(`docs/research/birch-poplar-crowns.md`).
 
 ### Added
 
@@ -23,6 +24,20 @@ is no longer a flat disc (`docs/research/root-ridges.md`). The spruce and the pi
 
 ### Changed
 
+- **The birch and the poplar read as the species** (D-103, an assumed owner decision, `qa/visual_findings.md`; preset values only, no
+  generator change). The birch was a bare pole for its lower half with a tuft of leaves on wires (its lowest leaf at 47% of its height,
+  a crown covering 0.42 of its own extent from the front and the side); it is a rounded crown of twigs that starts at 35% and covers 0.53
+  and 0.52 (the maple's is 0.54), width over height 0.42 -> 0.59 (a garden birch's spread over height is 0.30 to 0.63, UF/IFAS
+  EDIS ST-097). `branches.start` 0.4 -> 0.22, `length` 0.35 -> 0.45, `radius_ratio` 0.2 -> 0.3, `sub_branch_count` 4 -> 5,
+  `gravity_strength` 0.1 -> 0.3 (the tips droop), `stiffness` 0.7 -> 0.5, `foliage.leaf_size` 0.3 -> 0.42, `foliage.density` 4 -> 3. The poplar
+  was a column of separate clumps on a bare stem under a detached tuft (a gap of 6.2% of its height between leaf vertices, a crown covering
+  0.43 and 0.42); it is a column to its tip (a gap of 0.4%, 0.66 and 0.65): `foliage.leaf_size` 0.29 -> 0.46, `foliage.density` 10 -> 7,
+  `trunk.leader_length` 0.12 -> 0.05, `branches.end` 0.95 -> 0.97. Cost: a mature birch (seed 42) is 12 384 wood and 6 752 foliage
+  triangles (was 8 520 and 5 888; 132 nodes, was 88; `build_tree` 0.56 -> 0.78 ms, an oak 0.96 -> 0.98 ms beside it) and 300 separate birches are 36%
+  slower to draw (`forest --mode naive`: 13.3 -> 18.1 ms median of medians), a pooled forest of them 2% quicker, within the host's
+  spread; a poplar is 18 176 foliage triangles (was 25 728, 29% fewer), 14 400 wood (was 13 842), 4.4% shorter (the leader) and 23% quicker to
+  build, 300 separate poplars 21% quicker to draw (32.7 -> 25.7 ms). The other 18 presets draw what they drew: 45 of the 558 gallery
+  pictures changed (the 26 birch and 19 poplar scenarios), 513 are identical below the caption.
 - **The spruce and the pine are full conifers** (D-104, an assumed owner decision, `qa/visual_findings.md`). On the default needle path a
   crown covered 0.18 (spruce) and 0.20 (pine) of its own extent, a pole with wire primaries and a star of needles every 30 to 40
   cm (the oak's is 0.45); it covers 0.49 and 0.45 now, with `needle_width` 0.7, a leaf size of 0.38 and 0.32 m (was 0.22 and

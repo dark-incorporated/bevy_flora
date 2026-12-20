@@ -64,6 +64,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset spruce --mode tree --distance 20 --eye 4 --look 0.45 --fov 45 --size 520x640` and `--preset pine --look 0.5`; the first and third pictures 0.51.0's values, the second and fourth this release's. A needle cluster's six blades are `FoliageParams::needle_width` of their length wide, 0.7 for the spruce and the pine (0.2, a star of thin blades, for everything else), their leaf sizes 0.38 and 0.32 m; the crown they cover went from 0.18 to 0.49 (spruce) and from 0.20 to 0.45 (pine) of itself, at 18% and 1% fewer foliage triangles (`docs/research/needle-width.md`).*
 
+### Birch and poplar crowns: size before count
+
+![The birch and the poplar at 20 m, left to right: the birch as 0.51.0 drew it (a bare pole for its lower half under a tuft of leaves on wires), the birch of this release (a rounded crown of twigs from a third of its height), the poplar as 0.51.0 drew it (separate clumps on a bare stem under a detached tuft) and the poplar of this release (a column of leaves to its tip)](media/birch-poplar.jpg)
+
+*`inspect --preset birch --mode tree --distance 20 --constant-size 0.85 --eye 1.7 --look 0.5 --fov 40 --size 520x640 --yaw 30` and `--preset poplar`; the first and third pictures 0.51.0's values, the second and fourth this release's. Preset values only: the birch's crown starts at 35% of its height (was 47%) and covers 0.53 of its own extent (was 0.42), the poplar's covers 0.66 (was 0.43) at 29% fewer foliage triangles, its largest gap between leaves 0.4% of its height (was 6.2%); a leaf's size costs no triangles, so it does the filling and the count the rest (`docs/research/birch-poplar-crowns.md`).*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)
