@@ -383,6 +383,9 @@ fn scenarios() -> Vec<Scenario> {
             p.branches.start = 0.1;
         }),
         ("extreme_lateleaves_6", 6.0, |p| p.growth.leaf_threshold = 1.0),
+        // The leaf timing before a leaf was born with its branch (`GrowthParams::leaf_threshold`): a branch leafs when it is
+        // half grown, so the crown of a three-year oak is bare spikes where `age_oak_2` and `grow_oak_*` show leaves.
+        ("extreme_halfleaves_3", 3.0, |p| p.growth.leaf_threshold = 0.5),
         ("extreme_lagthick_6", 6.0, |p| p.growth.thickening_lag = 5.0),
         ("extreme_fastgrow_2", 2.0, |p| {
             p.growth.trunk_fraction = 0.1;

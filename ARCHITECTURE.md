@@ -46,8 +46,9 @@ numeric fields by reflection and fails for a number the table lacks, so a new `f
 
 Progress is linear. A primary is born when the trunk reaches its attachment
 height; a sub-branch is born when its parent reaches `attach_t`. Radii thicken
-over `duration * thickening_lag`. Leaves appear after `leaf_threshold` progress
-and scale to full size. Each node draws leaf randomness from its own RNG stream
+over `duration * thickening_lag`. Leaves appear after `leaf_threshold` progress (0 by
+default: a leaf is born with its branch) and scale from nothing to full size at
+progress 1. Each node draws leaf randomness from its own RNG stream
 (`SeededRng::from_parts(seed, node.id)`), so aging never re-rolls existing leaves.
 `Skeleton::aged` keeps each node's full-grown `child_count`, so tip placements
 (`TerminalBranches`, `TipClusters`) pick the same branches at every age and a

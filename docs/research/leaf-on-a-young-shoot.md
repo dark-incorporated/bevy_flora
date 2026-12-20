@@ -151,6 +151,23 @@ the fourth. The mature tree is the same.
   `.tree.yaml` that omits the field takes 0.0, one that lists it keeps its value. Recorded as an assumed owner
   decision (D-086), with the old look one number away.
 - The spruce loses its explicit 0.15 (a preset literal), a design change recorded with the default.
+- **GPU parity moves the wrong way (validation target 5 not met).** The CI seven, CPU against `--gpu`: mean of means
+  0.169 -> 0.222, worst 0.567 -> 0.768 (`age_willow_6`), still inside `compare_gallery`'s limits (mean 2.5, close 92%:
+  worst 96.7%). The wood is identical and the amplified difference image is scattered leaf specks, thin ones (the
+  willow's strands). The leaves are in the same places: `grown_leaves_and_flowers_match_the_cpu_meshers`, which holds
+  every leaf and flower vertex of every preset at seven ages to the CPU mesher's, passes at the new default, so the
+  cause is not a position. More leaves are drawn at young ages and the difference grows with their number (the
+  triangles at `age_willow_6` rose 28%, the difference 35%), which is what a fixed per-leaf drift would do; what the
+  drift is, is not found (iteration 20's backlog item 5, "GPU against CPU for a young willow", stays open [INFERENCE:
+  a sub-millimetre shift of a sliver-thin lance moves many pixels]).
+- **A young tree costs more to build (validation target 6 not met as written).** `build_tree` at ages 2 to 4 takes 10
+  to 70% longer for the presets that gain leaves (poplar at age 3: 0.73 -> 2.52 ms, 448 -> 17 184 leaf triangles),
+  because it has leaves to build that it did not have (about 0.1 to 0.14 microseconds per added foliage triangle in
+  the oak and the poplar); a grown tree costs what it did. A pool, a forest and a clip's last second are mature
+  trees and do not move.
+- **The crown box.** Validation target 7 failed first: `TreeShape` spanned only the tip of a terminal branch, while
+  its leaves sit on its last fifth (`TERMINAL_LEAF_SPAN`). The box now spans that stretch (D-087, a bug that was
+  latent at the old default: a birch at age 2.5 with `leaf_threshold` 0.25 already missed its leaves).
 
 ## Pending index
 
