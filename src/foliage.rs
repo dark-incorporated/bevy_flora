@@ -243,6 +243,10 @@ struct NodeCtx<'a> {
     leaf_scale: f32,
 }
 
+/// How far back from a branch's tip its leaves sit under [`FoliagePlacement::TerminalBranches`], as a share of the
+/// branch's length (`add_terminal_leaves`); `TreeShape`'s crown box spans it.
+pub(crate) const TERMINAL_LEAF_SPAN: f32 = 0.2;
+
 fn add_terminal_leaves(
     points: &mut Vec<LeafPoint>,
     node: &NodeCtx,
@@ -255,7 +259,7 @@ fn add_terminal_leaves(
         let size = nominal_leaf_size(foliage, node.wood.kind)
             * (1.0 + rng.range(-foliage.leaf_size_variation, foliage.leaf_size_variation));
         let direction = leaf_direction(node, foliage, rng);
-        let offset = rng.range(0.0, node.length * 0.2);
+        let offset = rng.range(0.0, node.length * TERMINAL_LEAF_SPAN);
         let along = if node.length > 0.0 { 1.0 - offset / node.length } else { 1.0 };
         points.push(LeafPoint {
             position: node.wood.point_at(along),
@@ -2531,5 +2535,43 @@ mod tests {
             }
         }
         assert!(leaves > 2000, "only {leaves} leaves appeared over the sweep");
+    }
+
+    #[test]
+    fn a_young_branch_carries_leaves_from_the_moment_it_is_born() {
+        // D-086 (docs/research/leaf-on-a-young-shoot.md): a branch leafed when it was half grown, so a
+        // young tree whose crown stood at the top of its stem was a fan of bare spikes for its first
+        // two years. A leaf is born with its branch now (and grows with it, from nothing:
+        // `a_leaf_that_appears_grows_from_nothing`): a tenth of a year after the first branch that
+        // carries leaves in the grown tree is born, the tree has leaves, under every placement.
+        let mut presets = 0;
+        for preset in TreePreset::ALL {
+            let params = preset.params();
+            // A preset that sets its own leaf timing (the palm's fronds) is its own case.
+            if !params.foliage.enabled || params.growth.leaf_threshold > 0.0 {
+                continue;
+            }
+            let full = generate_skeleton(&params);
+            let grown = full.aged(f32::INFINITY, &params.growth);
+            let first_birth = (0..grown.nodes.len())
+                .filter(|&i| {
+                    let mut points = Vec::new();
+                    leaf_points_for_node(&grown, i, &params.foliage, &params.growth, &params.trunk, params.seed, &mut points);
+                    !points.is_empty()
+                })
+                .map(|i| grown.nodes[i].birth)
+                .fold(f32::INFINITY, f32::min);
+            assert!(first_birth.is_finite(), "{}: the grown tree has no leaf", preset.name());
+            presets += 1;
+            let age = first_birth + 0.1;
+            let leaves = |growth: &GrowthParams| {
+                collect_leaf_points(&full.aged(age, growth), &params.foliage, growth, &params.trunk, params.seed).len()
+            };
+            assert!(leaves(&params.growth) > 0, "{}: no leaf at {age}, 0.1 year after its first leaf-bearing branch is born", preset.name());
+            // `leaf_threshold` still delays them: a branch a few hundredths grown is not half grown.
+            let late = GrowthParams { leaf_threshold: 0.5, ..params.growth.clone() };
+            assert_eq!(leaves(&late), 0, "{}: leaves at {age} with a threshold of 0.5", preset.name());
+        }
+        assert!(presets >= 15, "only {presets} presets were checked");
     }
 }
