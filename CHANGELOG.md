@@ -7,6 +7,8 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-20
+
 A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), a grown redwood,
 cypress and birch have a crown, and so do the baobab, dragon tree, Japanese maple and bonsai (`docs/research/species-crowns.md`); a
 young baobab and dragon tree are in leaf from year 3 instead of year 6 (`docs/research/fork-lead.md`), and the dead tree is a bare
@@ -3512,7 +3514,8 @@ The first release.
   four-view renders and per-scenario statistics for visual QA) and `capture_growth` (the README
   clip).
 
-[Unreleased]: https://github.com/Ladvien/bevy_flora/compare/v0.50.0...HEAD
+[Unreleased]: https://github.com/Ladvien/bevy_flora/compare/v0.51.0...HEAD
+[0.51.0]: https://github.com/Ladvien/bevy_flora/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Ladvien/bevy_flora/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Ladvien/bevy_flora/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Ladvien/bevy_flora/compare/v0.47.1...v0.48.0
