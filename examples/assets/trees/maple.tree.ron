@@ -120,7 +120,8 @@
         branch_fraction: 0.35,
         child_duration_scale: 0.8,
         thickening_lag: 2.0,
-        leaf_threshold: 0.5,
+        leaf_threshold: 0.0,
+        crown_lead: 0.6,
     ),
     wind: (
         sway: 0.9,

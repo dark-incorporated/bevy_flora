@@ -1050,7 +1050,6 @@ fn spruce() -> TreeParams {
             trunk_fraction: 0.6,
             branch_fraction: 0.6,
             thickening_lag: 1.2,
-            leaf_threshold: 0.15,
             // The lowest whorls are the oldest and the longest, and a lead of 0.3 and over puts them past
             // 35% of a two-year sapling's height, which `young_spruce_is_a_sapling_not_a_pole_of_wires` (D-031) refuses.
             crown_lead: CONIFER_CROWN_LEAD,

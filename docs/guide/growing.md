@@ -94,9 +94,22 @@ assert_eq!(primaries_at_age_1_5(&waiting), 0); // the base's model: no branch ye
 assert!(primaries_at_age_1_5(&oak) > 0); // eight, at the top of the stem
 ```
 
-The presets take 0.6, the conifers (spruce, pine, cypress) 0.25 and the palm 0 (its crown opens when the trunk tops out). The lead has a price and a limit. A tree matures sooner, because births move earlier and durations do not: `Skeleton::mature_at` falls (an oak 14.1 to 13.1 in a ten-year growth), so a tree built at a fraction of `mature_at` is a little shorter than it was at that fraction; a game that wants the old timing sets 0. And a leaf still waits for its branch to be half grown (`leaf_threshold`), so the first leaf cannot come before year 1.9 of 10 whatever the lead; above about 0.7 the young crown is a fan of bare spikes before it leafs. `inspect --mode tree --age 2 --set growth.crown_lead=0.4` shows any value.
+The presets take 0.6, the conifers (spruce, pine, cypress) 0.25 and the palm 0 (its crown opens when the trunk tops out). The lead has a price and a limit. A tree matures sooner, because births move earlier and durations do not: `Skeleton::mature_at` falls (an oak 14.1 to 13.1 in a ten-year growth), so a tree built at a fraction of `mature_at` is a little shorter than it was at that fraction; a game that wants the old timing sets 0. Above a lead of about 0.7 the young crown is a fan of bare spikes at the tip of the stem. `inspect --mode tree --age 2 --set growth.crown_lead=0.4` shows any value.
 
 The [gallery](../gallery.md) shows a maple at ages 2, 3, 4 and 6 with and without the lead.
+
+A young crown has leaves on it as soon as it has branches. `GrowthParams::leaf_threshold` is the share of a branch's growth at which its leaves start; the default is 0, a leaf is born with its branch and grows with it, and a branch that is a tenth grown carries leaves a tenth of the size of a grown one's (every leaf eases in from nothing, at its own turn along the branch). It used to be 0.5, a leaf waiting until its branch was half grown, and a ten-year oak had no leaf before year 2.4 (now 0.6, the maple 0.6, the apple 1.1, the birch 1.6); a grown tree is the same at every value. The palm sets 0.1 for its fronds and a species or a `.tree.ron` can set any value up to 1, a leaf only when its branch is grown.
+
+```rust
+use bevy_flora::{TreeParams, TreePreset, build_tree};
+
+let oak = TreePreset::Oak.params(); // leaf_threshold 0: a leaf is born with its branch
+let mut waiting = oak.clone();
+waiting.growth.leaf_threshold = 0.5; // the old timing: a branch leafs when it is half grown
+let leaf_vertices_at_age_1_5 = |params: &TreeParams| build_tree(params, 1.5).foliage.positions.len();
+assert!(leaf_vertices_at_age_1_5(&oak) > 0); // a tuft at the top of the stem
+assert_eq!(leaf_vertices_at_age_1_5(&waiting), 0); // bare spikes
+```
 
 ## Growing many trees: `GpuGrowth`
 
