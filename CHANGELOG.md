@@ -7,6 +7,8 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-19
+
 A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`) and leaves on it from the start
 (`docs/research/leaf-on-a-young-shoot.md`).
 
@@ -59,7 +61,9 @@ A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`
   than before; `crown_lead: 0.0` on that tree keeps the old timing. A `.tree.ron` or `.tree.yaml` file written before this
   release has no `crown_lead` and takes the default 0.6 (write `crown_lead: 0.0` to keep the old growth).
 - **Breaking:** `GrowthParams` has a new field, so a struct literal without `..Default::default()` needs it, and `Skeleton`
-  carries the trunk's shape (`pub(crate)` fields) so `aged` can seat a carried branch.
+  carries the trunk's shape (`pub(crate)` fields) so `aged` can seat a carried branch (`cargo semver-checks` reports both).
+- **The README clips are re-recorded** (all eleven): `growth.gif` and `grove.gif` show the new crown and leaves, from a leafy
+  tuft in the first year; the other nine come out byte for byte the same as in 0.49.0.
 
 ### Fixed
 
@@ -3385,7 +3389,8 @@ The first release.
   four-view renders and per-scenario statistics for visual QA) and `capture_growth` (the README
   clip).
 
-[Unreleased]: https://github.com/Ladvien/bevy_flora/compare/v0.49.0...HEAD
+[Unreleased]: https://github.com/Ladvien/bevy_flora/compare/v0.50.0...HEAD
+[0.50.0]: https://github.com/Ladvien/bevy_flora/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Ladvien/bevy_flora/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Ladvien/bevy_flora/compare/v0.47.1...v0.48.0
 [0.47.1]: https://github.com/Ladvien/bevy_flora/compare/v0.47.0...v0.47.1
