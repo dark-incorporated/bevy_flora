@@ -241,3 +241,22 @@ what it rests on; this file only says what exists. Newest additions last in each
 - Not in the corpus, read as web pages: the Missouri Botanical Garden *Cocos nucifera* page and SpeedTree's "Frond generator"
   manual page (both cited in `palm-fronds.md`). The last `catalog_recent` re-scan (2026-12-19) found no palm, frond or
   monopodial-architecture paper; Halle, Oldeman and Tomlinson 1978 and Corner 1966 are pending.
+
+## Leaves on a young shoot (`GrowthParams::leaf_threshold`)
+
+- `10.1051_forest:2005048`: Roggy et al. 2005 (listed above; stage 1, "seedlings with unbranched main stem (order 1 axis, A1)
+  and simple leaves on the last nodes", checked with `cite`).
+- `10.1093_treephys_tpy041`: Fernandez-de-Una et al. 2018, Tree Physiology (leaf development "recorded as completed when most
+  leaves and needles were mature, i.e., fully unfolded and dark-green coloured"; the sentence before it is lost by the
+  converter).
+- `10.1371_journal.pone.0089724`: "A phenological timetable of oak growth under experimental drought and air warming" (the
+  number of flushes per oak falls with age, 2.4 to 1.5 over three years; checked with `cite`).
+- `transvoxel_dissertation_lengyel2010`: Lengyel 2010, *Voxel-Based Terrain for Real-Time Virtual Simulations* (the cost of very
+  small triangles: "a large portion of the fragments processed correspond to dead pixels belonging to quads"; checked with
+  `cite`; its catalog title is empty).
+- Web, not indexed: the SpeedTree Modeler manual, "Leaf mesh generator properties", Growth, Timing ("Parent", "Parent's start and
+  end", "In place").
+- The `documents` list (`added_after` 2026-12-19, the current corpus tool; `catalog_recent` no longer exists) shows three
+  additions on 2026-12-19 (S-MARC, a quantum spin-systems paper, InstantID): nothing on trees, plants, foliage, phenology,
+  fire, impostors, wind or felling. `discover providers` for leaf expansion against shoot extension returned orchard-crop
+  gas-exchange papers only, and Semantic Scholar rate-limited the call.
