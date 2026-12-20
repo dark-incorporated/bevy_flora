@@ -101,7 +101,7 @@ pub fn assign_birth_times(skeleton: &mut Skeleton, growth: &GrowthParams) {
                 parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.crown_lead),
                 branch_duration,
             ),
-            NodeKind::Split => (parent.birth + parent.duration, branch_duration),
+            NodeKind::Split => (parent.birth + parent.duration * (1.0 - growth.twig_lead), branch_duration),
             NodeKind::Sub => (
                 parent.birth + parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.twig_lead),
                 parent.duration * growth.child_duration_scale,
