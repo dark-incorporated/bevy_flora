@@ -318,3 +318,19 @@ that measure stomatal conductance, biomass and leaf area, none with a shape a me
   Gravity, Fold and Curl), captured 2026-12-20 from `https://docs9.speedtree.com/modeler/doku.php?id=frond_generator`.
 - `book_real_time_rendering_4th_akenine`: 6.6 once more (SpeedTree "represent[s] and simplif[ies] a model with large meshes of alpha-textured sets
   of leaves and limbs"; listed above).
+
+## Broadleaf crowns (birch, poplar; `presets.rs`)
+
+`documents` (`added_after` 2026-12-20T14:30) showed nothing new from the corpus's own growth since iteration 27. Added this pass for
+`docs/research/birch-poplar-crowns.md` (passages checked with `cite`):
+
+- `10.20659_jfp.7.2_79`: Mizoue 2001, "Fractal Analysis of Tree Crown Images in Relation to Crown Transparency" (*J. For. Plann.* 7; crown
+  transparency as the share of sky inside the crown's polygon, read from the Swiss and British reference photographs; in the corpus since 2026-10-12,
+  first used here).
+- `10.32473_edis-st501-1993`: Gilman and Watson, *Populus nigra* 'Italica': Lombardy Poplar (UF/IFAS EDIS ENH-660; "a slender column of many short,
+  upward-pointing branches", 40 to 60 feet by 10 to 12 feet; acquired 2026-12-20).
+- `10.1093_aob_mcg052`: Kull, Tulva and Vapaavuori 2003, "Influence of elevated CO2 and O3 on *Betula pendula* Roth crown structure" (*Annals of
+  Botany* 91; shoot ramification and dimorphism, lowest living branches of 5 to 8 m field birches 0.5 m from the ground; acquired 2026-12-20).
+- `0cd3ba8d96c9e5ea0a81d91d6fc325e7` (`web`): the SpeedTree Modeler 9 manual, "Level of detail"
+  (<https://docs9.speedtree.com/modeler/doku.php?id=kcgameslod>; leaves that stay grow "to maintain the silhouette", "fullness"), captured 2026-12-20.
+- Queued, not yet converted: `10.32473_edis-st097-1993`, Gilman and Watson, *Betula pendula*: European Birch (EDIS ST-097).
