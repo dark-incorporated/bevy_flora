@@ -17,6 +17,10 @@ use crate::skeleton::{Node, NodeKind, Skeleton, trunk_radius_at, trunk_wobble};
 /// trunk, and not a bare pole until the stem has reached the height the crown stands at.
 pub const DEFAULT_CROWN_LEAD: f32 = 0.6;
 
+/// The head start a branch's twigs have on the growing branch unless a species says otherwise: none, a twig is
+/// born when its parent has grown to the place it stands at (`docs/research/twig-lead.md`).
+pub const DEFAULT_TWIG_LEAD: f32 = 0.0;
+
 /// The share of a branch's growth after which its leaves appear unless a species says otherwise: none. A leaf is born
 /// with its branch and grows with it, as on a young shoot (`docs/research/leaf-on-a-young-shoot.md`; SpeedTree's
 /// "Parent's start and end" leaf timing).
@@ -53,6 +57,15 @@ pub struct GrowthParams {
     /// 1 a crown is there from the first moment. A mature tree is the same at every value, and a tree
     /// matures sooner the more lead it has ([`Skeleton::mature_at`]).
     pub crown_lead: f32,
+    /// How early a branch's twigs form on the growing branch, 0 to 1 ([`DEFAULT_TWIG_LEAD`] unless set): the
+    /// [`crown_lead`](Self::crown_lead) of a branch, for the sub-branches ([`NodeKind::Sub`]) it carries. A
+    /// twig stands at a fraction `u` of its parent ([`Node::attach_t`]). At 0 it is born when the parent has
+    /// grown to `u` and stays there: a young branch is bare wood until it is as long as the twig's foot. At
+    /// `lead` it is born when the parent has grown to `u * (1 - lead)`, sits at the parent's tip while the
+    /// parent grows, and stays at `u` once the tip has passed it: a young branch has its twigs, and with them
+    /// the leaves of a species that leafs only its twigs (`FoliagePlacement::TerminalBranches`), at its tip.
+    /// A mature tree is the same at every value.
+    pub twig_lead: f32,
 }
 
 impl Default for GrowthParams {
@@ -65,6 +78,7 @@ impl Default for GrowthParams {
             thickening_lag: 2.0,
             leaf_threshold: DEFAULT_LEAF_THRESHOLD,
             crown_lead: DEFAULT_CROWN_LEAD,
+            twig_lead: DEFAULT_TWIG_LEAD,
         }
     }
 }
@@ -87,7 +101,11 @@ pub fn assign_birth_times(skeleton: &mut Skeleton, growth: &GrowthParams) {
                 branch_duration,
             ),
             NodeKind::Split => (parent.birth + parent.duration, branch_duration),
-            NodeKind::Sub | NodeKind::Strand => (
+            NodeKind::Sub => (
+                parent.birth + parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.twig_lead),
+                parent.duration * growth.child_duration_scale,
+            ),
+            NodeKind::Strand => (
                 parent.birth + parent.duration * skeleton.nodes[i].attach_t,
                 parent.duration * growth.child_duration_scale,
             ),
@@ -164,9 +182,10 @@ impl Skeleton {
                         let radial = (node.start - node.anchor) * parent.radius_progress;
                         (anchor + radial, anchor)
                     } else {
-                        // Same distance along the parent as in the full skeleton.
+                        // Same distance along the parent as in the full skeleton, or at its tip while the
+                        // parent is shorter than that (a twig with a head start).
                         let along = if parent.progress > 0.0 {
-                            node.attach_t / parent.progress
+                            (node.attach_t / parent.progress).min(1.0)
                         } else {
                             0.0
                         };
