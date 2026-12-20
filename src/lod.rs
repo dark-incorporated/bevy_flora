@@ -228,7 +228,7 @@ impl Source<'_> {
         // Root flares are lobes around the trunk: with fewer sides than the
         // trunk has they flatten out and the base of a fat trunk shrinks.
         let trunk = &self.params.trunk;
-        if !(trunk.root_flare_count > 0 && trunk.root_flare_spread > 0.0) {
+        if !trunk.has_root_flares() {
             wood_params.trunk.radial_segments = sides.min(trunk.radial_segments).max(3);
         }
         wood_params.trunk.height_segments = (self.params.trunk.height_segments >> level).max(2);

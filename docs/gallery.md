@@ -52,6 +52,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset dead_tree --mode tree --seed <42|1|2|3> --constant-size 0.55 --size 480x480 --yaw 30`, the top row with the 0.50.0 binary, the bottom row as the preset draws it (the values are listed in `CHANGELOG.md` and `docs/research/dead-tree.md`). The crown is the preset's values only: a limb that "broke off" is a limb the generator did not draw (`branches.break_chance`), so there is no snapped stub yet.*
 
+### Roots that read as roots: the foot of a flared trunk
+
+![The baobab at 22 m, at the foot close up and from above, the oak's foot and the redwood's, as 0.51.0 drew them (top row: a six-pointed star of flat plates round the baobab's foot, a flat disc on its trunk top, a redwood that is a 12-sided pillar) and with the sides, rings and profile of this release (bottom row: low ridges that sweep up into the trunk and run out into the ground, a tapered stub over the limbs, a round redwood on a soft flare)](media/root-ridges.jpg)
+
+*`inspect --preset baobab --mode tree --age 12 --distance 22 --eye 14 --look 0.3 --fov 45`, `--distance 10 --eye 4 --look 0.1 --fov 55 --yaw 25`, `--distance 12 --eye 30 --look 0 --fov 45 --yaw 20`, then `--preset oak` and `--preset redwood` with `--distance 7 --eye 2.2 --look 0.03 --fov 50`, each `--size 480x480`; the top row with the 0.51.0 binary. A trunk with root ridges has a whole number of sides a ridge (at least eight) and the ridge falls into the ground as a concave run (`docs/research/root-ridges.md`); the baobab's `termination` is `LeaderBranch` now.*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)

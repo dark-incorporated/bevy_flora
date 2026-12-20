@@ -291,3 +291,16 @@ Searches (`recall`, `discover`) for snag decay classes and what a standing dead 
 - Not acquired (no open-access copy, `acquire` answered so): `10.1016/j.foreco.2007.09.008` (decay-class dynamics of standing dead trees,
   Quebec boreal forest) and `10.2737/nrs-gtr-97` (*Wood decay in living and dead trees: a pictorial overview*).
 - Web, not indexed: the SpeedTree Modeler 10 manual, "Branch generator properties", Break (Chance, Spot).
+
+## Root ridges and the base of a flared trunk (`trunk.root_flare_*`)
+
+`documents` (`added_after` 2026-12-20) showed nothing new since the last pass (the three documents listed above). Searches (`recall`, `distill`)
+for buttress roots, root flare and a baobab's trunk found what `docs/research/root-ridges.md` quotes:
+
+- `10.48044_jauf.2010.020`: Day, Wiseman, Dickinson and Harris 2010, *Arboriculture & Urban Forestry* ("buttress roots", "the zone of rapid
+  taper"; in the corpus, passages checked with `cite`). Its reference list names Clair et al. 2003 (*Am. J. Bot.* 90:1349, "Biomechanics of
+  buttressed trees") and Crook, Ennos and Banks 1997 (*J. Exp. Bot.* 48:1703); neither is in the corpus.
+- `PBR3_07_Sampling_and_Reconstruction`: Pharr, Jakob and Humphreys, *Physically Based Rendering*, 3rd ed., chapter 7 (the sampling theorem; in the corpus).
+- `10.1007_s00468-014-0987-0`: "Massive aerial roots affect growth and form of *Dracaena draco*" (already listed, not used here).
+- Web, captured this pass to the `web` store (`822d385d4b52022dd4ec852dae47bac0`): the SpeedTree Modeler 9 manual, "Branch generator"
+  (<https://docs9.speedtree.com/modeler/doku.php?id=branch_generator>), Displacement, Flares and Segments.

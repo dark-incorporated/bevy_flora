@@ -1188,7 +1188,7 @@ fn baobab() -> TreeParams {
             root_flare_count: 6,
             root_flare_spread: 0.7,
             root_flare_height: 0.2,
-            termination: TrunkTermination::FlatCap,
+            termination: TrunkTermination::LeaderBranch,
             leader_length: 0.05,
             leader_taper: 0.2,
             leader_has_branches: false,
