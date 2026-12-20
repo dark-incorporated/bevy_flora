@@ -209,8 +209,10 @@ const AXIS_POINTS: [u32; 3] = [u32::MAX, 4, 3];
 
 /// A coarse level keeps the leaf that reaches furthest in some direction only if
 /// the leaves it already has fall short of it by more than this share of the
-/// crown's extent along that axis.
-const REACH_TOLERANCE: f32 = 0.08;
+/// crown's extent along that axis. A crown can lose this share at each of its two
+/// sides, so a coarse level is up to twice this narrower than level 0, read from
+/// leaf positions (`levels_get_cheaper_and_keep_the_crown` allows 10% of the box).
+const REACH_TOLERANCE: f32 = 0.04;
 
 impl Source<'_> {
     /// Level `level` of the tree.
