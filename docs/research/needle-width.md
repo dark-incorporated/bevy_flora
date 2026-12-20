@@ -78,14 +78,18 @@ and burning trees and the growth ages keep their geometry), the leaf mesh keeps 
 
 ## Parameters
 
-| field | default | range | the spruce and the pine |
-|---|---|---|---|
-| `foliage.needle_width` | 0.2 (old literal) | 0 to 1 | about 0.5 |
-| `foliage.density` | per preset | | spruce 5.5, pine as set below |
-| `foliage.leaf_size` | per preset | | spruce 0.22 |
+| field | default | range | the spruce | the pine |
+|---|---|---|---|---|
+| `foliage.needle_width` | 0.2 (the old literal) | 0 to 1 | 0.7 | 0.7 |
+| `foliage.leaf_size` | per preset | | 0.22 -> 0.38 | 0.25 -> 0.32 |
+| `foliage.density` | per preset | | 5.5 -> 4.6 | 5.0 (unchanged) |
+| `trunk.leader_length` | per preset | | 0.25 -> 0.15 | 0.2 -> 0.15 |
 
-The values are chosen by sweep against the targets below and the numbers are in the log; the preset values are a look, an assumed owner decision
-(recorded in `qa/visual_findings.md`, D-104).
+The values were chosen by sweep against the targets below (the numbers are in the log); the preset values are a look, an assumed owner
+decision (recorded in `qa/visual_findings.md`, D-104). The leader is the one change that is not about fullness: a leader of a quarter of
+the trunk's height carries a dozen full-size clusters on a stem 2.5 m long, which at the new size read as a drum on a stick; 0.15 is what six other presets' leaders are.
+The leader's length touches no other node (it is pushed before the branches and draws nothing from the random stream), so the skeleton and every
+branch is the same.
 
 ## Validation targets
 

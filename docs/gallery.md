@@ -58,6 +58,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset baobab --mode tree --age 12 --distance 22 --eye 14 --look 0.3 --fov 45`, `--distance 10 --eye 4 --look 0.1 --fov 55 --yaw 25`, `--distance 12 --eye 30 --look 0 --fov 45 --yaw 20`, then `--preset oak` and `--preset redwood` with `--distance 7 --eye 2.2 --look 0.03 --fov 50`, each `--size 480x480`; the top row with the 0.51.0 binary. A trunk with root ridges has a whole number of sides a ridge (at least eight) and the ridge falls into the ground as a concave run (`docs/research/root-ridges.md`); the baobab's `termination` is `LeaderBranch` now.*
 
+### Conifers with a crown: the width of a needle cluster's blades
+
+![The spruce and the pine at 20 m, left to right: the spruce as 0.51.0 drew it (a pole with thin sprigs on bare wire limbs), the spruce of this release (layered tiers of boughs with a small tuft on its spire), the pine as 0.51.0 drew it (the same wire and sprigs) and the pine of this release (an open crown of flat sprays)](media/needle-width.jpg)
+
+*`inspect --preset spruce --mode tree --distance 20 --eye 4 --look 0.45 --fov 45 --size 520x640` and `--preset pine --look 0.5`; the first and third pictures 0.51.0's values, the second and fourth this release's. A needle cluster's six blades are `FoliageParams::needle_width` of their length wide, 0.7 for the spruce and the pine (0.2, a star of thin blades, for everything else), their leaf sizes 0.38 and 0.32 m; the crown they cover went from 0.18 to 0.49 (spruce) and from 0.20 to 0.45 (pine) of itself, at 18% and 1% fewer foliage triangles (`docs/research/needle-width.md`).*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)
