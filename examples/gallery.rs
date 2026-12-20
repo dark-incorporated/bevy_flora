@@ -166,6 +166,23 @@ fn scenarios() -> Vec<Scenario> {
         }
     }
 
+    // The model before `GrowthParams::twig_lead` (a twig is born when its branch reaches the place it stands at) on the
+    // presets that now set it, beside their `age_*` pictures: a bare pole where those show a leafy tuft on every limb.
+    for (p, ages) in [
+        (TreePreset::Birch, [2.0, 4.0]),
+        (TreePreset::Poplar, [2.0, 4.0]),
+        (TreePreset::Redwood, [2.0, 4.0]),
+        (TreePreset::Cypress, [2.0, 4.0]),
+        (TreePreset::DragonTree, [4.0, 6.0]),
+        (TreePreset::Bonsai, [4.0, 6.0]),
+    ] {
+        for age in ages {
+            let mut params = preset(p);
+            params.growth.twig_lead = 0.0;
+            add(format!("twigold_{}_{age}", p.name()), params, age);
+        }
+    }
+
     // Every leaf style x placement on a second preset.
     for style in [
         LeafStyle::CrossedPlanes,

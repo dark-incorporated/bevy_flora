@@ -78,7 +78,8 @@ One new number, **`GrowthParams::twig_lead`**, 0 to 1 (0 by default, which is to
 A twig (`NodeKind::Sub`) stands at a fraction `u = attach_t` of its parent. Today it is born when the parent has grown to `u` and
 stays there. With a lead it is **born when the parent has grown to `u * (1 - twig_lead)`**, and from then it **sits at the parent's
 tip, at `min(parent progress, u)` of the full parent**: the growing branch carries it until it passes the place it will stand at.
-The same model as `crown_lead`, one level down, and the same code path in `Skeleton::aged` (`along = min(attach_t / progress, 1)`).
+The same model as `crown_lead`, one level down. In `Skeleton::aged` it costs nothing: a twig stands at `point_at(attach_t / progress)`
+on its aged parent and `point_at` stops at the tip (fraction 1), so only `assign_birth_times` changes, by one factor.
 
 - `twig_lead` 0 is today's model, to the bit (`min(p, u) = u` from the moment `p >= u`);
 - at any age a twig is on its parent's axis, never beyond the tip, and its place on the parent is continuous in age;
