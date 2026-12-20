@@ -2343,3 +2343,78 @@ the examples), 2 min 22 s for `semver-checks`; **the release's clips 9 min** (fr
 call is cut at 300 s here unless given a `timeout` or run in the background: every cargo step longer than that must be a background script, as the gate and the release check were. `cargo update -p bevy_flora --offline`
 refreshes `Cargo.lock` after a version bump and takes 47 s of compiling nothing.
 
+
+## Iteration 22 — 2026-12-19 — The terminal-twig presets read as their species at every age: `GrowthParams::twig_lead` and a fuller redwood, cypress and birch (D-088, D-089, D-090)
+
+**What changed and why it ranked first.** The filed-issue list was empty again (no open issue on `dark-incorporated/bevy_flora` or `dark-incorporated/.github`), so the item came from iteration 21's own critique, its backlog's item 1 (D-088): the
+presets whose leaves sit on terminal twigs (`TerminalBranches`: birch, poplar, redwood, cypress, Japanese maple, baobab, dragon tree, bonsai) were still a pole with a few leaves young, because their *twigs* are born late (`leaf_threshold`
+is already 0 for them): first leaf of a ten-year growth birch 1.6, poplar 1.5, redwood 1.6, cypress 1.75, bonsai 4.4, dragon tree 6.4, baobab 7.9. The pass found a second defect while measuring the grown trees: **the grown redwood was a
+spar with specks** (a convex-hull leaf-area ratio of 0.036: `leaf_size` 0.18), the birch thin (0.42). Two parts, one picture:
+
+- **(A) `GrowthParams::twig_lead`** (0 to 1, default 0, a row in `limits.rs`, `DEFAULT_TWIG_LEAD`): a twig (`NodeKind::Sub`) is born when its parent has grown to `attach_t * (1 - lead)` and sits on the parent's tip until the tip passes its
+  place (`Skeleton::aged` is unchanged: `point_at` already clamps to the tip). The old model at 0 to the bit; the grown tree and its mesh are the same at every value; a strand (the willow) and a trunk's branch keep their timing.
+  It is the twig counterpart of iteration 20's `crown_lead`. **No shader and no GPU change** (`GpuGrowth` deforms the mature mesh from `Skeleton::aged`). The presets with a terminal crown take **0.6** (`TERMINAL_TWIG_LEAD`: 1.0 is nearly mature at
+  age 4, 0.35 hardly differs): birch, poplar, redwood, cypress, bonsai, baobab, dragon tree. First leaf of a ten-year growth: birch 1.625 -> 1.375, poplar 1.5 -> 0.75, redwood 1.625 -> 1.375, cypress 1.75 -> 0.875, bonsai 4.375 -> 2.125, dragon
+  tree 6.375 -> 3.125, baobab 7.875 -> 6.125. Share of the grown leaves at year 2 of 10: birch 5% -> 62%, poplar 14% -> 82%, redwood 6% -> 65%, cypress 4% -> 38%.
+- **(B) Preset values (D-090, assumed owner decisions):** redwood `foliage.leaf_size` 0.18 -> 0.9, `branches.density` 2.4 -> 3.6, `branches.sub_branch_count` 2 -> 3; cypress `foliage.leaf_size` 0.15 -> 0.4, `branches.density` 3.0 -> 6.0; birch
+  `foliage.leaf_size` 0.26 -> 0.3, `foliage.density` 3.5 -> 4.0, `branches.density` 3.0 -> 6.0, `branches.sub_branch_count` 3 -> 4. A leaf card costs 2 triangles at any size, so size is cheap and count is not; the birch needed more *twigs*, not bigger
+  leaves (a first try at leaf 0.4 and density 5 failed the protected LOD test, below). **Runner-ups:** GPU against CPU for a young willow (still open), the palm's lead (D-085, blocked on a protected test), the willow
+  (D-052), the `TreeShape` Transform method, the build time of a young tree.
+
+**Sources** (`docs/research/twig-lead.md`, committed alone first; HomeStill answered every query; the corpus holds no new document). Botanical: Roggy et al. 2005 (`10.1051/forest:2005048`: "seedlings with unbranched main stem" against "immature tall
+trees with an abundantly and regularly branched A1 axis"), Prats-Llinas et al. (`10.1093/aob/mcy232`: "three types of shoots can be distinguished depending on the time of their appearance: sylleptic, proleptic and epicormic"), Ben Sadok et al.
+(`10.1371/journal.pone.0127539`: "shoots developed immediately without bud resting period"), each quote checked with `cite`. Shipping game: the SpeedTree Modeler 10 Branch generator, Timing ("Parent", "In place", "Parent's start and end"), a web
+page, not in the corpus. Deviations are in the note's: a real juvenile shoot leafs along its whole length and sheds those leaves later (rejected: the grown `GpuGrowth` mesh has no leaf on a non-terminal node), one linear lead for every twig.
+
+**Numbers** (`/tmp/f22`: `before/`, `after/`, `cpu/`, `gpu/`, `pcpu/`, `pgpu/`, `bench.txt`, `fig/`, removed with the scratch). Base `1e24389` (v0.50.0 and its log), measured against this change; no base worktree: the base binaries were built first and kept in `/tmp/f22/bin_base`.
+
+- **Completeness and flags.** 540 -> 552 PNGs = `stats.tsv` rows = scenarios (+12: `twigold_<preset>_<age>`, the lead 0, for the birch, poplar, redwood and cypress at ages 2 and 4, the dragon tree at 4 and 6, the bonsai at 4 and 6); PNGs under 100 KB 0; flags `-`
+  in all 552 of the CPU run, its repeat and the `--gpu` run (the `hull_*` crowns, `hull_cypress` among them, keep `tiers * sides * 2`); `ERROR|panicked` 0; the three benign WARN lines only.
+- **Geometry.** 83 of the 540 base scenarios changed counts, **every one of the seven presets** (birch 24, cypress 21, redwood 17, dragon tree 9, bonsai 5, poplar 5, baobab 2) and **0 of any other** (oak, maple, willow, spruce, pine, palm, the fruit trees and the
+  shrubs are unchanged in every column); 4 more changed their picture only (`age_baobab_12`, `age_bonsai_8`, `age_poplar_8`, `grow_dragon_tree_9`: leaves still easing in at the old `mature_at`); **453 of the 540 base pictures are byte-identical below the caption**.
+  `mature_*` and `seed_*` changed only for the birch, redwood and cypress (the preset values). The six `twigold_*` of the poplar, bonsai and dragon tree have the base's `age_*` columns exactly (the lead 0 is the old model).
+- **Determinism.** Two full CPU runs: `stats.tsv` columns 1-10 identical over 552 rows.
+- **GPU parity.** The CI seven, CPU against `--gpu`: mean of means **0.222** and worst **0.768** (`age_willow_6`), **unchanged** from the base (none of the seven is an affected preset); the eight changed young scenarios (`age_birch_2`, `age_birch_4`,
+  `age_redwood_4`, `age_cypress_2`, `age_cypress_4`, `age_poplar_2`, `age_dragon_tree_6`, `age_bonsai_4`): mean of means 0.205, worst **0.767** `age_cypress_2` (close 98.48%), next `age_cypress_4` 0.546; inside `compare_gallery`'s limits (mean 2.5, close 92%).
+  `grown_leaves_and_flowers_match_the_cpu_meshers` (protected) passes with **a thin margin: 0.997% of the compared vertices against the 1% it allows** (35 002 of 3 511 632; the base's share was not measured), where the CPU mirrors a tip cluster that would sit inside a thin trunk and the GPU does not (documented; [INFERENCE] that bigger leaves, the cypress's 0.15 -> 0.4 above all, put more
+  clusters within a leaf of a thin trunk): **D-092**, open.
+- **Level of detail (a defect found by a protected test, D-091).** With the birch at `leaf_size` 0.4 and `density` 5 the protected `lod::tests::levels_get_cheaper_and_keep_the_crown` failed (level 2 at 0.859 of level 0 along z, limit 0.9):
+  `REACH_TOLERANCE` (0.08 per side, read from leaf positions) lets a coarse level of a narrow crown lose up to about 16% of its width. The birch was retuned instead of the test touched (above): level 2 now 0.958 / 0.993 at its narrowest. Re-measured today with the first try's values: level 2 0.915 / 0.986 / 0.859 (x / y / z). Over all 20 presets at their final values nothing is under the 0.9 floor; the narrowest are the dragon tree 0.920 (z), the poplar 0.942 (x), the cypress 0.940 (z) and the Japanese maple 0.940 (x). Open as D-091.
+- **Cost.** A grown tree of the three retuned presets has **2.1 to 2.9 times the leaf triangles** (birch 2 016 -> 5 888, redwood 1 944 -> 4 392, cypress 2 720 -> 5 568) and `build_tree` (release, one process) takes **0.9 to 1.3 ms longer** (birch 0.62 -> 1.54 ms,
+  redwood 0.92 -> 1.93, cypress 1.23 -> 2.50); a young tree builds slower because it has its leaves (the poplar, lead 0 against 0.6 in one process: age 2 0.91 -> 2.96 ms and 3 584 -> 20 992 leaf triangles, age 3 2.56 -> 3.47 ms, age 4 3.40 -> 3.46, age 6 2.03 -> 2.95). **Forest bench** (`forest --offscreen --deterministic --mode pool --trees 3000 --frames 300 --warmup-secs 3`, three alternating
+  rounds, medians of the means, host load 3 to 5): oak (the control, unchanged trees) 8.52 -> 7.98 ms **-6.3%**, redwood 8.52 -> 8.39 **-1.5%**, cypress 9.48 -> 8.70 **-8.2%**, birch 9.58 -> 9.43 **-1.6%**. **No slower, and the control says the noise is
+  about 6%**: [INFERENCE] the pool draws mostly the cheap levels and impostors and the near ones are few; read as "no regression", not "faster".
+- **Tests.** 421 in the gate (416 at iteration 21, 5 new: `a_twig_lead_brings_twig_births_forward_and_nothing_else_of_the_full_tree`, `a_twig_born_before_its_place_stands_at_its_parents_tip_and_never_beyond_it` and `a_twig_never_sinks_along_its_parent_as_the_tree_ages`
+  in `growth`; `a_young_tree_that_leafs_only_its_twigs_is_in_leaf_at_a_fifth_of_its_growth` in `foliage`; `a_grown_tree_of_every_preset_has_a_crown_not_a_scatter_of_leaves` in `presets`, an independent convex-hull measure that the redwood fails at 0.036 and
+  the sparsest preset, the spruce, passes at 0.733 against a floor of 0.6); 40 doctests (the guide's snippet is not one: compiled and run by hand as a scratch example, "snippet ok", then removed). **No protected test was edited or loosened**; the protected
+  `young_spruce_is_a_sapling_not_a_pole_of_wires`, `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out`, `levels_get_cheaper_and_keep_the_crown` and the GPU mesh test pass unchanged.
+- **Gate on the branch tree** (`loop/iter-22` at `07f9251`, clean): - **Gate on the branch tree** (`loop/iter-22`, first run at `07f9251`, clean tree, all in `/tmp/f22/gate-branch`): `cargo build`, `cargo build --features serde`, `cargo build --release` rc=0 (131 to 135 s each: a warm tree still recompiles the crate), `cargo nextest run --all-features` **421 passed**, `cargo test --all-features --doc` 40 passed, `cargo doc --no-deps --all-features` with `-D warnings` rc=0, `cargo build --examples` with and without `--all-features` rc=0, `cargo package --locked` rc=0; **`cargo clippy --all-targets --all-features -- -D warnings` failed once**, `chunks_exact_to_as_chunks` (rust 1.98) on the `chunks_exact(3)` of this pass's own new presets test; fixed in `4ebe6a7` (`as_chunks::<3>()`), after which clippy is clean and the test passes. The merged tree's full gate follows in the release paragraph below.
+
+**Critique and verdict** (read by me, not delegated: `docs/media/twig-lead.jpg`, the birch, redwood and cypress sheet at 2, 3 or 4 and grown, the old above the new; the four-view pictures of `twigold_*` beside `age_*` for the dragon tree at 6, the bonsai at 4 and the
+poplar at 2; the young birch, cypress, poplar and redwood at 3 and 2). What reads: **a young birch from year 3, a poplar from year 2, a redwood from year 3 and a cypress from year 3 carry a leafy tuft on every limb** where the old model drew a pole or bare spikes;
+the dragon tree at 6 has leafy rosettes (was a bare stump) and the bonsai at 4 a leaf on each branch; the grown redwood is a cone of needle sprays (a spar with specks before), the cypress a dark column, the birch an airy crown on a white trunk, the poplar the same
+column as before with its leaves a year earlier. No step between consecutive ages (the lead never moves a twig back). What does not read yet: **the two-year birch and cypress are still thin** (a few small tufts on a pole: each leaf is a small share of its size
+while its branch is short), a two-year redwood is an umbrella of bare spokes with small sprays, and the grown redwood reads a little like a layered fir. Two margins are thin (D-091, D-092 above). **Verdict: GREAT for what the pass set out to do** (the terminal-twig
+presets are a tree in leaf from about year 3 and a full species grown, every other preset bit-identical, no new flag, no pop), **NOT YET for year 2 of the birch and cypress** (backlog item 2).
+
+**Commits** (`loop/iter-22`): `624969c` the research (on its own, first), `701798e` the implementation (`twig_lead`, the limits row, the seven presets and three retunes, five tests, the maple example files and 12 gallery scenarios), `b672654` and `07f9251` the docs
+(CHANGELOG, the growing guide, `docs/gallery.md` and `docs/media/twig-lead.jpg`, the note's results, D-088 moved to Fixed, D-089 to D-092, the iteration row), `4ebe6a7` the clippy fix, then this entry and the merge. **Not released**: v0.50.0 was tagged at 21:45 CST and the six-hour
+minimum is met at 03:45 CST on 2026-12-20; the changes are in `[Unreleased]`. Sibling repositories: none touched.
+
+**Assumed decisions** (owner may override; in the commit body, D-089, D-090 and the CHANGELOG): `twig_lead` defaults to **0** (the old model; one trap, not a change to every tree) and the seven presets with a terminal crown take **0.6**; the redwood, cypress and birch values
+above (a fuller grown tree is a larger mesh: 2.1 to 2.9 times the leaf triangles); a tree file that lists `twig_lead` keeps its value, one that omits it reads 0 (the maple example files list it). **A breaking change for a struct literal of `GrowthParams`** (a new
+field), so the next release is a pre-1.0 MINOR: **0.51.0**, which a pass at or after 03:45 CST on 2026-12-20 may cut after `cargo semver-checks check-release`.
+
+### Ranked backlog after iteration 22
+
+1. **GPU against CPU for a young willow, and now a young cypress** (iteration 20's item 5, iteration 21's item 2; D-092): 0.222 / 0.768 on the CI seven, `age_cypress_2` 0.767, and the mirrored-tip-cluster test at 0.997% of 1%. Find what drifts with a probe that
+   compares CPU and GPU leaf vertices of `age_willow_6`, `grow_willow_7` and `age_cypress_2`; the cluster mirror (`add_cluster_leaves`) needs a margin on the CPU side (keep tip clusters off the trunk's surface) or a per-age flip on the GPU.
+2. **Year 2 of the birch, cypress and redwood**: still a few tufts on a pole. Options: a juvenile leaf on a leader while it is the tip (a leaf class and shedding; needs `GpuGrowth` work), a larger minimum leaf size for a young branch (`node_leaf_scale`'s floor), or
+   a `twig_lead` of 1 only for the first year. Needs a picture-first prototype.
+3. **The palm's lead** (D-085, blocked on the owner): lift `assert!(leafless(3.0))` in `the_palm_opens_its_crown_in_the_years_after_the_trunk_tops_out`, set the palm's `crown_lead` to 1.0.
+4. **Finish the willow (D-052)**: the wisp above the dome, a six-point lance under 2 m, a flush window for the strand rate, a greener strand colour, the dome's own leaves beside the lances.
+5. **The LOD reach tolerance (D-091)** and **the build time of a young tree** (a poplar at age 2 is 3.0 ms and 21 000 leaf triangles, a grown cypress 2.5 ms; `GpuGrowth` does not pay it): both small; the first changes every LOD picture.
+6. **Small, only if a consumer asks:** a `TreeShape` / `TreeLog` method that takes a `Transform`; a glide with no per-tree cost.
+
+**For Sanctuary and the editor.** Nothing to change: a tree file or a `TreeParams` literal with `..Default::default()` keeps its tree (the default is 0); a struct literal of `GrowthParams` without the base needs `twig_lead`. The editor lists the field with the others
+(97 fields in `TreeParams::fields()`). The seven presets' young trees are in leaf from about year 2 to 3 and the redwood, cypress and birch are fuller grown, which Sanctuary's forests will show once 0.51.0 is taken. No sibling repository under `~/dark-incorporated` was touched.
