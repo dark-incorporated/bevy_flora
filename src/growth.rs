@@ -5,7 +5,8 @@
 //! skeleton as it looks at any age. Progress is linear on purpose: a child's
 //! birth coincides exactly with its parent reaching `attach_t`, and a primary
 //! at height `y` is born exactly when the trunk reaches `y`, unless the tree's
-//! [`GrowthParams::crown_lead`] gives the crown a head start on the trunk.
+//! [`GrowthParams::crown_lead`] gives the crown a head start on the trunk, or
+//! its [`GrowthParams::twig_lead`] gives a branch's twigs one on the branch.
 
 use bevy::math::Vec3;
 use bevy::reflect::Reflect;
@@ -16,6 +17,10 @@ use crate::skeleton::{Node, NodeKind, Skeleton, trunk_radius_at, trunk_wobble};
 /// sapling of any species has its first branches at the top of its stem, from about the second or third year's
 /// trunk, and not a bare pole until the stem has reached the height the crown stands at.
 pub const DEFAULT_CROWN_LEAD: f32 = 0.6;
+
+/// The head start a branch's twigs have on the growing branch unless a species says otherwise: none, a twig is
+/// born when its parent has grown to the place it stands at (`docs/research/twig-lead.md`).
+pub const DEFAULT_TWIG_LEAD: f32 = 0.0;
 
 /// The share of a branch's growth after which its leaves appear unless a species says otherwise: none. A leaf is born
 /// with its branch and grows with it, as on a young shoot (`docs/research/leaf-on-a-young-shoot.md`; SpeedTree's
@@ -53,6 +58,15 @@ pub struct GrowthParams {
     /// 1 a crown is there from the first moment. A mature tree is the same at every value, and a tree
     /// matures sooner the more lead it has ([`Skeleton::mature_at`]).
     pub crown_lead: f32,
+    /// How early a branch's twigs form on the growing branch, 0 to 1 ([`DEFAULT_TWIG_LEAD`] unless set): the
+    /// [`crown_lead`](Self::crown_lead) of a branch, for the sub-branches ([`NodeKind::Sub`]) it carries. A
+    /// twig stands at a fraction `u` of its parent ([`Node::attach_t`]). At 0 it is born when the parent has
+    /// grown to `u` and stays there: a young branch is bare wood until it is as long as the twig's foot. At
+    /// `lead` it is born when the parent has grown to `u * (1 - lead)`, sits at the parent's tip while the
+    /// parent grows, and stays at `u` once the tip has passed it: a young branch has its twigs, and with them
+    /// the leaves of a species that leafs only its twigs (`FoliagePlacement::TerminalBranches`), at its tip.
+    /// A mature tree is the same at every value.
+    pub twig_lead: f32,
 }
 
 impl Default for GrowthParams {
@@ -65,6 +79,7 @@ impl Default for GrowthParams {
             thickening_lag: 2.0,
             leaf_threshold: DEFAULT_LEAF_THRESHOLD,
             crown_lead: DEFAULT_CROWN_LEAD,
+            twig_lead: DEFAULT_TWIG_LEAD,
         }
     }
 }
@@ -87,7 +102,11 @@ pub fn assign_birth_times(skeleton: &mut Skeleton, growth: &GrowthParams) {
                 branch_duration,
             ),
             NodeKind::Split => (parent.birth + parent.duration, branch_duration),
-            NodeKind::Sub | NodeKind::Strand => (
+            NodeKind::Sub => (
+                parent.birth + parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.twig_lead),
+                parent.duration * growth.child_duration_scale,
+            ),
+            NodeKind::Strand => (
                 parent.birth + parent.duration * skeleton.nodes[i].attach_t,
                 parent.duration * growth.child_duration_scale,
             ),
@@ -116,7 +135,8 @@ impl Skeleton {
     /// (duration * thickening_lag))`, radii scaled by `radius_progress`, and
     /// trunk-attached starts pulled toward the trunk axis by the trunk's
     /// `radius_progress`. Nodes on a branch sit on the aged parent's (bent)
-    /// axis at their attachment distance. A branch the trunk carries stands on the trunk's axis at
+    /// axis at their attachment distance, or at its tip while the branch is shorter than that and
+    /// the tree has a [`GrowthParams::twig_lead`]. A branch the trunk carries stands on the trunk's axis at
     /// `attach_t` of the full trunk, or, while the trunk is shorter than that and the tree has a
     /// [`GrowthParams::crown_lead`], at the trunk's tip. Indices are remapped; `child_count`
     /// keeps the full-grown count, so terminal-branch leaves never move.
@@ -164,7 +184,9 @@ impl Skeleton {
                         let radial = (node.start - node.anchor) * parent.radius_progress;
                         (anchor + radial, anchor)
                     } else {
-                        // Same distance along the parent as in the full skeleton.
+                        // Same distance along the parent as in the full skeleton. `point_at` stops at the
+                        // parent's tip, which is where a twig with a head start sits until the parent has
+                        // grown to the place it stands at.
                         let along = if parent.progress > 0.0 {
                             node.attach_t / parent.progress
                         } else {
@@ -434,5 +456,91 @@ mod tests {
         let none = led(TreePreset::Palm, 0.0);
         let bare = generate_skeleton(&none).aged(1e-3, &none.growth);
         assert_eq!(carried(&bare).count(), 0, "lead 0 should still have a bare stem");
+    }
+
+    /// The preset `preset` with `lead` for its `twig_lead`.
+    fn twigged(preset: TreePreset, lead: f32) -> crate::params::TreeParams {
+        let mut params = preset.params();
+        params.growth.twig_lead = lead;
+        params
+    }
+
+    #[test]
+    fn a_twig_lead_brings_twig_births_forward_and_nothing_else_of_the_full_tree() {
+        for preset in [TreePreset::Birch, TreePreset::Redwood, TreePreset::Oak, TreePreset::Willow] {
+            let plain = generate_skeleton(&twigged(preset, 0.0));
+            let leading = generate_skeleton(&twigged(preset, 0.6));
+            assert_eq!(plain.nodes.len(), leading.nodes.len());
+            let mut twigs = 0;
+            for (a, b) in plain.nodes.iter().zip(&leading.nodes) {
+                assert_eq!((a.start, a.anchor, a.length, a.direction, a.duration), (b.start, b.anchor, b.length, b.direction, b.duration), "{preset:?}: the grown tree moved");
+                match a.kind {
+                    NodeKind::Sub => {
+                        twigs += 1;
+                        let parent = &leading.nodes[b.parent.expect("a twig has a parent") as usize];
+                        let expected = parent.birth + parent.duration * a.attach_t * 0.4;
+                        assert!((b.birth - expected).abs() < 1e-4, "{preset:?}: a twig is born at {} not {expected}", b.birth);
+                    }
+                    NodeKind::Trunk | NodeKind::Primary | NodeKind::Leader => {
+                        assert_eq!(a.birth, b.birth, "{preset:?}: a branch of the trunk is born at another age");
+                    }
+                    _ => {}
+                }
+            }
+            assert!(twigs > 0, "{preset:?} has no twigs to lead");
+            // A grown tree is the same at every lead.
+            let a = plain.aged(f32::INFINITY, &twigged(preset, 0.0).growth);
+            let b = leading.aged(f32::INFINITY, &twigged(preset, 0.6).growth);
+            for (a, b) in a.nodes.iter().zip(&b.nodes) {
+                assert_eq!((a.start, a.length), (b.start, b.length), "{preset:?}: the mature tree depends on the lead");
+            }
+        }
+    }
+
+    #[test]
+    fn a_twig_born_before_its_place_stands_at_its_parents_tip_and_never_beyond_it() {
+        for preset in [TreePreset::Birch, TreePreset::Redwood, TreePreset::Cypress, TreePreset::Oak] {
+            for lead in [0.0, 0.5, 1.0] {
+                let params = twigged(preset, lead);
+                let full = generate_skeleton(&params);
+                let mut early = 0;
+                for step in 1..=48 {
+                    let age = step as f32 * 0.25;
+                    let aged = full.aged(age, &params.growth);
+                    for n in aged.nodes.iter().filter(|n| n.kind == NodeKind::Sub) {
+                        let parent = &aged.nodes[n.parent.expect("a twig has a parent") as usize];
+                        if parent.progress < n.attach_t - 1e-5 {
+                            early += 1;
+                            assert!(lead > 0.0, "{preset:?} age {age}: a twig is born before its place with no lead");
+                            assert!(n.start.distance(parent.point_at(1.0)) < 1e-3, "{preset:?} lead {lead} age {age}: an early twig is off its parent's tip");
+                        } else {
+                            assert!(n.start.distance(parent.point_at(n.attach_t / parent.progress)) < 1e-3, "{preset:?} lead {lead} age {age}: a twig is off its place on its parent");
+                        }
+                    }
+                }
+                assert_eq!(early > 0, lead > 0.0, "{preset:?} lead {lead}: {early} twigs were born early");
+            }
+        }
+    }
+
+    #[test]
+    fn a_twig_never_sinks_along_its_parent_as_the_tree_ages() {
+        // A twig's place on its parent, in metres from the parent's foot: min(attach_t, progress) * length.
+        let params = twigged(TreePreset::Redwood, 0.8);
+        let full = generate_skeleton(&params);
+        let place = |s: &Skeleton, id: u32| {
+            let n = s.nodes.iter().find(|n| n.id == id)?;
+            let parent = &s.nodes[n.parent? as usize];
+            Some(n.attach_t.min(parent.progress) * full.nodes[parent.id as usize].length)
+        };
+        let mut age = 0.0;
+        while age < params.growth.maturity_age {
+            let (a, b) = (full.aged(age, &params.growth), full.aged(age + 0.05, &params.growth));
+            for n in a.nodes.iter().filter(|n| n.kind == NodeKind::Sub) {
+                let (before, after) = (place(&a, n.id).expect("it is there"), place(&b, n.id).expect("a twig does not vanish"));
+                assert!(after >= before - 1e-4, "age {age}: a twig slid back from {before} m to {after} m on its parent");
+            }
+            age += 0.05;
+        }
     }
 }

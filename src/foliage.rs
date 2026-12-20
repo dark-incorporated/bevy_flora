@@ -2574,4 +2574,22 @@ mod tests {
         }
         assert!(presets >= 15, "only {presets} presets were checked");
     }
+
+    #[test]
+    fn a_young_tree_that_leafs_only_its_twigs_is_in_leaf_at_a_fifth_of_its_growth() {
+        // D-088 (docs/research/twig-lead.md): the twigs are the only wood of these presets that bears a leaf,
+        // and a twig was born when its branch reached the place it stands at, so a young birch, poplar,
+        // redwood or cypress was a pole with a few specks. A twig is born on its branch's tip now
+        // (`twig_lead`), and at a fifth of its growth the tree carries a quarter of its grown leaves.
+        for preset in [TreePreset::Birch, TreePreset::Poplar, TreePreset::Redwood, TreePreset::Cypress] {
+            let params = preset.params();
+            let full = generate_skeleton(&params);
+            let leaves = |age: f32| {
+                collect_leaf_points(&full.aged(age, &params.growth), &params.foliage, &params.growth, &params.trunk, params.seed).len()
+            };
+            let grown = leaves(f32::INFINITY);
+            let young = leaves(0.2 * params.growth.maturity_age);
+            assert!(4 * young >= grown, "{}: {young} of its {grown} leaves at a fifth of its growth", preset.name());
+        }
+    }
 }

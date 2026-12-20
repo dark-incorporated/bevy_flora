@@ -7,6 +7,46 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), and a grown redwood,
+cypress and birch have a crown.
+
+### Added
+
+- **`GrowthParams::twig_lead`: how early a branch's twigs are born on a growing branch, 0 to 1** (Roggy et al. 2005, doi
+  10.1051/forest:2005048, whose stage 1 has "simple leaves on the last nodes"; Prats-Llinas et al. 2019, doi
+  10.1093/aob/mcy232, and Ben Sadok et al. 2015, doi 10.1371/journal.pone.0127539, on sylleptic shoots, "developed immediately
+  without bud resting period"; SpeedTree Modeler's branch timing "Parent" against "In place"). A tree whose leaves sit on its
+  twigs only (`FoliagePlacement::TerminalBranches` and `TipClusters`) was a pole with a few specks while young: a twig was
+  born when its branch had grown to the place the twig stands at, near the branch's end, so no branch leafed until it was
+  nearly grown (the first leaf of a ten-year growth: birch 1.6, redwood 1.6, cypress 1.75, bonsai 4.4, dragon tree 6.4,
+  baobab 7.9). With a lead a twig is born when its branch has grown to `u * (1 - twig_lead)`, rides the branch's tip on its
+  axis while the branch is shorter than `u`, and stays at `u` once the tip has passed: the same model as `crown_lead`, one
+  level down. 0 is the old model, the default for every tree and for every `.tree.ron` and `.tree.yaml` file that does not
+  name it; a grown tree (`age` `INFINITY`, and any age past `Skeleton::mature_at`) is the same at every value, node for
+  node, and so is its mesh. It applies to twigs only: a strand (the willow's) and a trunk's branch keep their own timing. A
+  new row in `TreeParams::fields()` (97 fields now) and in the serde forms (`examples/assets/trees/maple.tree.{ron,yaml}` list
+  `twig_lead: 0.0`, as exported). `GpuGrowth` takes it from `Skeleton::aged` and agrees with the CPU path. `inspect --set
+  growth.twig_lead=<value>` shows any value. `gallery` renders `twigold_*`, the old model on six of the presets that set it
+  (552 scenarios now), beside their `age_*` pictures. A struct literal of `GrowthParams` needs the new field (a minor-version
+  break before 1.0).
+
+### Changed
+
+- **The birch, poplar, redwood, cypress, bonsai, baobab and dragon tree set `twig_lead` 0.6** (D-089, an assumed owner decision
+  recorded in `qa/visual_findings.md`; a value of 1 is nearly the grown tree at year 4 of 10, 0.35 hardly differs from none).
+  At year 2 of 10 the share of its grown leaves a tree carries is 62% for the birch, 82% for the poplar, 65% for the redwood
+  and 38% for the cypress (5%, 14%, 6% and 4% before), the first leaf of a ten-year growth falls to 1.4 for the birch and
+  redwood, 0.9 for the cypress, 0.75 for the poplar, 2.1 for the bonsai, 3.1 for the dragon tree and 6.1 for the baobab. A
+  tree that sets its own `growth` in code or in a file is unchanged.
+- **A grown redwood, cypress and birch are fuller** (D-090, an assumed owner decision): the redwood's 1 944 leaf triangles of
+  0.18 m on a 23 m tree were a spar with specks (the leaves covered 0.04 of their hull from the side and the front, the other
+  presets 0.7 to 6), the cypress's a bare pole with ivy-like clusters, the birch's a sapling's crown. `src/presets.rs`:
+  redwood `foliage.leaf_size` 0.18 -> 0.9, `branches.density` 2.4 -> 3.6, `branches.sub_branch_count` 2 -> 3 (a conical crown,
+  4 392 leaf triangles); cypress `foliage.leaf_size` 0.15 -> 0.4, `branches.density` 3.0 -> 6.0 (a dense dark column, 5 568);
+  birch `foliage.leaf_size` 0.26 -> 0.3, `foliage.density` 3.5 -> 4.0, `branches.density` 3.0 -> 6.0,
+  `branches.sub_branch_count` 3 -> 4 (an airy crown showing its white trunk, 5 888). A grown tree of these presets is a
+  larger mesh (2.1 to 2.9 times the leaf triangles) and takes 0.9 to 1.3 ms more to build (`build_tree`, median of 25 on an M5).
+
 ## [0.50.0] - 2026-12-19
 
 A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`) and leaves on it from the start
