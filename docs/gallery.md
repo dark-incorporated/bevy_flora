@@ -46,6 +46,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset baobab|dragon_tree|japanese_maple|bonsai --mode tree --constant-size 0.55 --size 480x480 --yaw 30`, the top row with the 0.50.0 binary, the bottom row as the presets draw them (the values are listed in `CHANGELOG.md` and `docs/research/species-crowns.md`). The maple's limbs leave its trunk in one plane (`phyllotaxis_angle` 180, fixed by a protected test), so it reads as a ladder of spokes face-on, as here, and as a mound from the side.*
 
+### A standing dead tree: the dead tree preset
+
+![The dead tree preset at four seeds, as 0.50.0 drew it (top row: a leaning post of grey wood with one or two stubs of limb) and with the values of this release (bottom row: a trunk that keeps its girth under a bare crown of stout limbs that sweep up and out, a few thin twigs on them, the grey wood)](media/dead-tree.jpg)
+
+*`inspect --preset dead_tree --mode tree --seed <42|1|2|3> --constant-size 0.55 --size 480x480 --yaw 30`, the top row with the 0.50.0 binary, the bottom row as the preset draws it (the values are listed in `CHANGELOG.md` and `docs/research/dead-tree.md`). The crown is the preset's values only: a limb that "broke off" is a limb the generator did not draw (`branches.break_chance`), so there is no snapped stub yet.*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)

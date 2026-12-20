@@ -84,11 +84,11 @@ side by side. `branches.break_chance` is the one the test holds (> 0.3), so the 
 | `trunk.taper` | 0.35 | 0.2 | a snag's trunk keeps its girth to the top |
 | `branches.start` | 0.2 | 0.22 | |
 | `branches.end` | 0.7 | 0.95 | limbs over the upper three quarters, not a band in the middle |
-| `branches.density` | 0.8 | 3.4 | `floor(0.73 * 7 m * 3.4)` primaries, a third missing |
-| `branches.length` | 0.4 | 0.55 | |
-| `branches.angle` | 50 | 60 | a spreading crown |
+| `branches.density` | 0.8 | 3.8 | `floor(0.73 * 7 m * 3.8)` = 19 primaries, a third missing; 3.4 left one seed at 28 nodes under the target |
+| `branches.length` | 0.4 | 0.6 | |
+| `branches.angle` | 50 | 50 | unchanged (60 with `up_attraction` 0.15 gave tiers of horizontal limbs, a bare fir; 50 with 0.3 an ovate crown) |
 | `branches.radius_ratio` | 0.35 | 0.5 | the thick limbs of class 2 (0.5 is the most `limits.rs` allows) |
-| `branches.up_attraction` | 0.0 | 0.15 | the limbs rise a little before they droop |
+| `branches.up_attraction` | 0.0 | 0.3 | the limbs sweep up and out before they droop at the tips: a broad-leaved crown, not a fir's tiers |
 | `branches.sub_branch_count` | 2 | 3 | some fine wood on the limbs, a third of it missing too |
 | `branches.length_variation` | 0.35 | 0.5 | no two limbs alike, some short |
 | `branches.gravity_strength` | 0.4 | 0.7 | limbs without leaves droop at their ends |
@@ -126,3 +126,28 @@ class (the classes say "few", "no fine branches", "only stubs" and give no count
 A dead oak in a winter field, seen from the side at 15 m: a thick trunk that keeps its girth to the top, a bare crown of eight to a dozen
 stout limbs that leave at different heights and angles, twist and droop at their ends, a few thin twigs on some of them, a gap where a limb
 broke off, the grey wood in raking light. Never a post, never a candelabra of equal limbs, never a hedge of twigs.
+
+## Results (iteration 25, 2026-12-20, an Apple M5)
+
+The values in the table above are the ones shipped, after two changes to the first set tried: `branches.density` 3.4 -> 3.8 (3.4 left seed 8
+at 28 nodes, under target 1) and `branches.up_attraction` 0.15 -> 0.3 with `branches.length` 0.55 -> 0.6 (at 60 degrees with 0.15 the
+limbs left in horizontal tiers and the default seed read as a bare fir, not a broad-leaved tree; the second row of the iteration's sweep
+and the ovate crowns of the shipped values at seeds 42, 1, 2 and 3 are `docs/media/dead-tree.jpg`).
+
+| Target | Before | After | Met |
+|---|---|---|---|
+| 1. at least 6 primaries and 30 nodes on seeds 1 to 8, grown | primaries 1 to 2, nodes 2 to 12 | primaries 8 to 16, nodes 33 to 135 (mean 90) | yes |
+| 2. wood width over height at least 0.6 on seeds 1 to 8 | 0.35 to 0.58 | 0.69 to 0.96 | yes |
+| 3. no flag in the 17 dead tree scenarios; every test that walks the presets passes | | flags `-` in all 552 scenarios; `cargo nextest run --all-features` green (see the log) | yes |
+| 4. `build_tree` of the grown tree under 3 ms | 0.01 to 0.10 ms | 0.33 to 0.94 ms; no other preset's `stats.tsv` row or picture moved | yes |
+| 5. reads as a dead tree in the four-view picture | a post with a stub | a bare crown of stout limbs, thin twigs, the grey wood; the junctions closed | yes |
+
+Of the 552 gallery scenarios the 17 of the dead tree changed (`mature_`, `age_` 2, 4, 6, 8 and 12, `seed_` 1 to 3, `split_`, `smooth_`,
+`smoothyoung_` 4, `pipe_`, `pipeyoung_` 5, `wobble_`, `painterly_` and `toon_`) and the other 535 are byte-identical, in the picture and in
+`stats.tsv` columns 1 to 10. A second run of the 17 is byte-identical to the first. A gallery run is a poor way to see the dead tree's thin
+wood, which the four views draw at a pixel or two; the side-by-side `docs/media/dead-tree.jpg` is the picture to read.
+
+What is left: a snag's limbs end in a point or in the flat cap the mesher closes a tube with, never in a snapped, splintered stub (a
+`break_chance` limb is not drawn at all, where SpeedTree's Break leaves "an open branch at the break spot"); no broken top (Domke class 2's
+"top may be broken": the leader runs to the full height of the trunk); and the crown keeps the species' phyllotaxis. A generator feature,
+`BranchParams`-level stubs, is the next step (D-102).

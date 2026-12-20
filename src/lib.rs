@@ -75,8 +75,8 @@
 //! ```
 //!
 //! A forest's pools build off the main thread too: [`BackgroundPools`] hands back a pool's handle
-//! at once and adds the pool a few frames later (an eight-variant pool takes 0.5 to 14 ms on all
-//! of an Apple M4 Pro's cores, longer on fewer cores and about 0.3 s for every preset on wasm).
+//! at once and adds the pool a few frames later (an eight-variant pool takes 1.4 to 40 ms on all
+//! of an Apple M5's cores, longer on fewer cores and about 0.6 s for every preset on wasm).
 //!
 //! # Distant trees for less: [`TreeLod`]
 //!
