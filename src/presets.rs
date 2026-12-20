@@ -212,10 +212,19 @@ impl std::error::Error for UnknownPreset {}
 const CONIFER_CROWN_LEAD: f32 = 0.25;
 
 /// The `twig_lead` of the presets that leaf only the twigs at the ends of their branches (`TerminalBranches` and
-/// `TipClusters`: birch, poplar, redwood, cypress, bonsai, baobab and dragon tree): their twigs are the only wood that
-/// bears a leaf, so a young branch is bare until its twigs are born, and a twig born at its parent's tip is what puts
-/// a leafy tuft at the end of every young branch (`docs/research/twig-lead.md`). Every other preset takes the default.
+/// `TipClusters`: birch, poplar, redwood, cypress and bonsai; the baobab and the dragon tree, which fork, take
+/// `FORKING_TWIG_LEAD`): their twigs are the only wood that bears a leaf, so a young branch is bare until its twigs
+/// are born, and a twig born at its parent's tip is what puts a leafy tuft at the end of every young branch
+/// (`docs/research/twig-lead.md`). Every other preset takes the default.
 const TERMINAL_TWIG_LEAD: f32 = 0.6;
+
+/// The `twig_lead` of the presets whose every limb forks (`SplitParams::probability` 1: the baobab and the dragon
+/// tree), which also leaf only their twigs. Three levels of wood stand between their trunk and a leaf (the primary,
+/// the fork, the twig on a half), each born with the lead of the one before, so the lead that gives a two-level crown
+/// its first leaf at a sixth of its growth (`TERMINAL_TWIG_LEAD`) gave these a bare bottle for a third; at 0.8 they
+/// are in leaf at the family's pace, a crown at half their growth (`docs/research/fork-lead.md`). The lead now bears a
+/// fork's halves too (`GrowthParams::twig_lead`).
+const FORKING_TWIG_LEAD: f32 = 0.8;
 
 fn oak() -> TreeParams {
     TreeParams {
@@ -1245,7 +1254,7 @@ fn baobab() -> TreeParams {
             autumn: Some(Color::srgb(0.62, 0.48, 0.08)),
             ..Default::default()
         },
-        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
+        growth: GrowthParams { twig_lead: FORKING_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.506, 0.424, 0.369),
         bark: BarkParams { scan: Some(BarkScan::PalmTree), smooth_below: 0.20, fissured_above: 0.80 },
         style: RenderStyle::Natural,
@@ -1336,7 +1345,7 @@ fn dragon_tree() -> TreeParams {
             color: Color::srgb(0.286, 0.443, 0.255),
             ..Default::default()
         },
-        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
+        growth: GrowthParams { twig_lead: FORKING_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.463, 0.396, 0.322),
         bark: BarkParams { scan: Some(BarkScan::Hackberry), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
