@@ -7,6 +7,37 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
+A trunk's root ridges are drawn as ridges: the baobab's foot is no longer a flat six-pointed star of plates, and the baobab's trunk top
+is no longer a flat disc (`docs/research/root-ridges.md`).
+
+### Changed
+
+- **A trunk with root ridges has the sides and rings its ridges need** (D-105). `root_bulge_unit` was sampled by only
+  `radial_segments` ring vertices (the baobab and the redwood 12 for 6 ridges, the oak 8 for 5, the dead tree 8 for 4: two
+  vertices a ridge, a triangle wave, so a ridge was a point), and the ridge fell off linearly over rings that were one
+  `trunk.height / height_segments` apart (the baobab's foot rose in one plane 1.2 m long, 1 m between rings). Now a flared
+  trunk has a whole number of sides per ridge, at least 8 (`trunk_sides`: oak 8 -> 40, baobab 12 -> 48, redwood 12 -> 48,
+  Japanese maple 6 -> 24), its flare has up to four rings of its own, closer together near the ground, and the ridge's height
+  falls as `(1 - y / root_height)^2` (a concave run: steep at the trunk, low and long at the tip) where it fell linearly
+  (SpeedTree Modeler's branch generator makes the same three numbers, Number, Radius and Height of a flare, and sizes a trunk's
+  radial segments from them; Day et al. 2010, doi 10.48044/jauf.2010.020, on buttresses thickened "in the vertical plane" with
+  a "zone of rapid taper"). **`radial_segments` and `height_segments` are floors for a trunk with root ridges** (the oak has
+  40 sides, not 8); set `root_flare_count` to 0 for a coarse trunk. The trunk above the ridges is round (the redwood was a
+  12-gon). A grown tree's wood is 2% to 16% more triangles (oak 8 440 -> 9 224, redwood 9 792 -> 10 740, baobab 21 060 ->
+  21 870, willow 40 746 -> 41 370; whole trees 1% to 4%); trees without ridges (pine, spruce, birch, poplar, cypress, palm,
+  juniper, fern, shrub) draw the same wood. `TreePreset::Baobab` has `trunk.termination` `FlatCap` -> `LeaderBranch` (D-100,
+  an assumed owner decision, `qa/visual_findings.md`): a tapered stub over the limbs where a flat disc showed in the top view
+  from year 3. No new `TreeParams` field (97 now); the three flare fields say what a ridge is.
+- **A `TrunkStyle::Prism` trunk draws no root ridges**, so it has exactly the `sides` it is given (the prism's tests already
+  set the count to 0). `TrunkParams` has a `pub(crate)` `has_root_flares` and `trunk_sides` is `pub(crate)`.
+- **The seam of a ring and of a cap is one point.** `emit_ring` and `emit_cap` computed the last vertex of a ring at an
+  angle of a full turn, whose sine and cosine rounded to `f32` are not those of no turn, so the two seam vertices sat up to a
+  few ten-millionths apart; wood welded at 0.1 mm, as `mesh::cut`'s tests weld it, could split the seam in a cut and show
+  a crack that was not there (`a_notch_takes_its_wedge_out_of_the_trunk_and_closes_it` failed on the oak by 3 open edges once
+  the oak had 40 sides, a coincidence of rounding at a cut point; fixed here, not in the test). The seam vertices are bit
+  for bit the same position now. Every tree's seam moves by that much: 85 of the 552 gallery pictures of presets without
+  ridges differ by one level of 255 in at most 43 pixels.
+
 ## [0.51.0] - 2026-12-20
 
 A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), a grown redwood,

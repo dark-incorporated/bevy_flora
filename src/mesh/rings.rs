@@ -86,7 +86,7 @@ pub fn emit_ring(
 ) -> u32 {
     let first = mesh.positions.len() as u32;
     for i in 0..=segments {
-        let angle = (i as f32 / segments as f32) * TAU + twist;
+        let angle = seam_free_angle(i, segments) + twist;
         let (sin, cos) = angle.sin_cos();
         let radial = basis.right * cos + basis.forward * sin;
         let r = radius_at(i, angle);
@@ -96,6 +96,14 @@ pub fn emit_ring(
         mesh.uv1.push(Vec2::new(r, 1.0));
     }
     first
+}
+
+/// The angle of vertex `i` of a ring of `segments`: `i / segments` of a turn, and for the seam vertex
+/// (`i == segments`, the first one again) exactly the first one's, since the sine and cosine of a turn
+/// rounded to `f32` are not those of a turn of nothing. The seam's two vertices then sit at the very same
+/// point, and wood welded at any tolerance, a cut at a height included, finds no crack there.
+fn seam_free_angle(i: u32, segments: u32) -> f32 {
+    if i == segments { 0.0 } else { (i as f32 / segments as f32) * TAU }
 }
 
 /// Quad strip between ring `a` (lower) and ring `b` (upper along the axis).
@@ -133,7 +141,7 @@ pub fn emit_cap(
     mesh.uv1.push(Vec2::new(radius_at(0, twist), 1.0));
 
     for i in 0..=segments {
-        let base_angle = (i as f32 / segments as f32) * TAU;
+        let base_angle = seam_free_angle(i, segments);
         let angle = base_angle + twist;
         let radial = basis.right * angle.cos() + basis.forward * angle.sin();
         let r = radius_at(i, angle);
@@ -227,6 +235,23 @@ pub(crate) mod tests {
                 // Bark keeps its real width to within half a tile of rounding.
                 if tiles > 1.0 {
                     assert!((tiles * tile - TAU * radius).abs() <= tile / 2.0 + 1e-4, "radius {radius} tile {tile}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_seam_of_a_ring_and_of_a_cap_is_one_point_to_the_last_bit() {
+        for segments in [3_u32, 5, 7, 8, 12, 40] {
+            for twist in [0.0, 0.3, 1.7, -2.4] {
+                for axis in [Vec3::Y, Vec3::new(0.3, -0.5, 0.8).normalize()] {
+                    let basis = RingBasis::from_axis(axis);
+                    let mut mesh = MeshData::default();
+                    emit_ring(&mut mesh, Vec3::new(0.1, 2.0, -0.3), basis, segments, twist, RingUv { v: 0.0, u_tiles: 1.0 }, |_, _| 0.7);
+                    assert_eq!(mesh.positions[0], mesh.positions[segments as usize], "ring of {segments}, twist {twist}");
+                    let mut cap = MeshData::default();
+                    emit_cap(&mut cap, Vec3::ZERO, basis, segments, twist, axis, Vec2::splat(0.5), |_, _| 0.7);
+                    assert_eq!(cap.positions[1], cap.positions[1 + segments as usize], "cap of {segments}, twist {twist}");
                 }
             }
         }
