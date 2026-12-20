@@ -669,7 +669,7 @@ fn build_foliage(points: &[LeafPoint], foliage: &FoliageParams, style: RenderSty
                 LeafStyle::SingleQuad => single_quad(leaves, point, card.as_ref()),
                 LeafStyle::ClusterSphere => cluster_sphere(leaves, point),
                 LeafStyle::StarBurst => star_burst(leaves, point, card.as_ref()),
-                LeafStyle::NeedleCluster => needle_cluster(leaves, point),
+                LeafStyle::NeedleCluster => needle_cluster(leaves, point, foliage.needle_width),
                 LeafStyle::Frond => frond(leaves, point, coarse),
             }
         }
@@ -1133,10 +1133,17 @@ fn star_burst(mesh: &mut MeshData, point: &LeafPoint, card: Option<&Card>) {
     }
 }
 
-/// Six thin radiating quads.
-fn needle_cluster(mesh: &mut MeshData, point: &LeafPoint) {
+/// The farthest any point of a needle cluster lies from its position, as a share of its `size`: a blade's far corners
+/// are `size` along the blade and half its width to the side. What a coarse level of detail needs to know to scale
+/// the cluster up without taking it outside the crown's box.
+pub(crate) fn needle_reach(needle_width: f32) -> f32 {
+    (1.0 + (0.5 * needle_width).powi(2)).sqrt()
+}
+
+/// Six radiating blades, each `needle_width` (a share of its length) wide.
+fn needle_cluster(mesh: &mut MeshData, point: &LeafPoint, needle_width: f32) {
     let length = point.size;
-    let width = point.size * 0.1;
+    let width = point.size * needle_width * 0.5;
     let (_, _, forward) = build_basis(point.direction, point.rotation);
     for i in 0..6 {
         let angle = (i as f32 / 6.0) * TAU + point.rotation;
@@ -1555,6 +1562,48 @@ mod tests {
         assert_eq!(count(LeafStyle::ClusterSphere), 24);
         assert_eq!(count(LeafStyle::StarBurst), 54);
         assert_eq!(count(LeafStyle::NeedleCluster), 48);
+    }
+
+    /// A needle cluster's blades are `needle_width` of their length wide (D-104): six blades of two faces, `size` long and
+    /// `size * needle_width` wide, the same 48 vertices at any width; the default, 0.2, is what every cluster was drawn with.
+    #[test]
+    fn a_needle_clusters_blades_are_as_wide_as_the_field_says() {
+        let p = LeafPoint { size: 0.5, ..point() };
+        let area = |width: f32| {
+            let mesh = foliage_mesh(std::slice::from_ref(&p), &FoliageParams { needle_width: width, ..flat(LeafStyle::NeedleCluster) });
+            assert_eq!(mesh.positions.len(), 48, "width {width}");
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| {
+                    let [a, b, c] = t.map(|i| mesh.positions[i as usize]);
+                    (b - a).cross(c - a).length() * 0.5
+                })
+                .sum::<f32>()
+        };
+        for width in [0.2, 0.7, 1.0] {
+            let want = 6.0 * 2.0 * p.size * p.size * width;
+            assert!((area(width) - want).abs() < 1e-3, "width {width}: area {}, want {want}", area(width));
+        }
+        assert_eq!(FoliageParams::default().needle_width, 0.2);
+    }
+
+    /// A coarse level scales a cluster up to the room the crown's box leaves it, by this reach: no point of a cluster, at any width
+    /// and turn, lies farther from it than `needle_reach` times its size, and the widest do lie at it (the bound is tight).
+    #[test]
+    fn a_needle_cluster_reaches_no_farther_than_it_says() {
+        for width in [0.0, 0.2, 0.7, 1.0] {
+            let mut widest = 0.0f32;
+            for turn in 0..12 {
+                let p = LeafPoint { size: 0.5, rotation: turn as f32 * 0.5, direction: Vec3::new(0.3, 1.0, -0.2).normalize(), ..point() };
+                let mesh = foliage_mesh(std::slice::from_ref(&p), &FoliageParams { needle_width: width, ..flat(LeafStyle::NeedleCluster) });
+                let far = mesh.positions.iter().map(|q| (*q - p.position).length()).fold(0.0, f32::max);
+                assert!(far <= needle_reach(width) * p.size + 1e-4, "width {width}: {far} m from its position, reach {}", needle_reach(width) * p.size);
+                widest = widest.max(far);
+            }
+            assert!(widest >= (needle_reach(width) - 0.01) * 0.5, "width {width}: the farthest point is {widest} m out");
+        }
     }
 
     #[test]

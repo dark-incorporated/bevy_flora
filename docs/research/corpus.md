@@ -304,3 +304,17 @@ for buttress roots, root flare and a baobab's trunk found what `docs/research/ro
 - `10.1007_s00468-014-0987-0`: "Massive aerial roots affect growth and form of *Dracaena draco*" (already listed, not used here).
 - Web, captured this pass to the `web` store (`822d385d4b52022dd4ec852dae47bac0`): the SpeedTree Modeler 9 manual, "Branch generator"
   (<https://docs9.speedtree.com/modeler/doku.php?id=branch_generator>), Displacement, Flares and Segments.
+
+## Conifer foliage and the needle cluster (`foliage.needle_width`)
+
+`documents` (`added_after` 2026-12-20T08:30) showed nothing new since the last pass. Searches (`recall`, 12 queries) for spruce and pine crown
+foliage, needle clumping and conifer boughs in games found what `docs/research/needle-width.md` quotes, and little else (physiology papers
+that measure stomatal conductance, biomass and leaf area, none with a shape a mesher can use):
+
+- `10.1371_journal.pone.0254599`: Osone, Hashimoto and Kenzo 2021, *PLOS ONE* (Cryptomeria japonica and Chamaecyparis obtusa; the conifer shoot
+  as a clump, and SPAR, the shoot silhouette's area over the needles' projected area: "A smaller SPAR means higher needle clumping"); in the
+  corpus since 2026-10-12, quoted for the first time here and checked with `cite`.
+- `bfb9fbc00846af8b994954f7d88dddbb` (`web`): the SpeedTree Modeler 9 manual, "Frond generator" (a mesh that lies along a branch spine, a ribbon,
+  Gravity, Fold and Curl), captured 2026-12-20 from `https://docs9.speedtree.com/modeler/doku.php?id=frond_generator`.
+- `book_real_time_rendering_4th_akenine`: 6.6 once more (SpeedTree "represent[s] and simplif[ies] a model with large meshes of alpha-textured sets
+  of leaves and limbs"; listed above).
