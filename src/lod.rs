@@ -17,7 +17,7 @@ use bevy::ecs::prelude::{Component, ReflectComponent};
 use bevy::math::Vec3;
 use bevy::reflect::Reflect;
 
-use crate::foliage::{FROND_REACH, FoliageMeshes, LeafPoint, collect_leaf_points, crown_meshes_coarse, leaf_end};
+use crate::foliage::{FROND_REACH, FoliageMeshes, LeafPoint, collect_leaf_points, crown_meshes_coarse, leaf_end, needle_reach};
 use crate::mesh::branch::{Coarseness, skeleton_mesh_coarse};
 use crate::params::{LeafStyle, TreeParams};
 use crate::pipeline::{TreeMeshes, build_aged, trunk_top};
@@ -295,13 +295,14 @@ impl Source<'_> {
 
     /// How much `point`'s leaf may be scaled (between 1 and `scale`) without
     /// reaching outside the full tree's bounds. A card reaches at most its
-    /// `size` from its position, a frond `FROND_REACH` times it.
+    /// `size` from its position, a frond `FROND_REACH` times it, a needle cluster `needle_reach` times it.
     fn fit(&self, point: &LeafPoint, scale: f32) -> f32 {
         let Some((lo, hi)) = self.bounds else {
             return 1.0;
         };
         let reach = match self.params.foliage.style {
             LeafStyle::Frond => FROND_REACH,
+            LeafStyle::NeedleCluster => needle_reach(self.params.foliage.needle_width),
             _ => 1.0,
         };
         let room = (point.position - lo).min(hi - point.position).min_element();

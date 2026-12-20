@@ -38,7 +38,7 @@ pub enum LeafStyle {
     ClusterSphere,
     /// Three leaf-shaped cards at 60°.
     StarBurst,
-    /// Six thin radiating quads (pine needles).
+    /// Six radiating blades (a clump of needles), [`FoliageParams::needle_width`] of their length wide.
     NeedleCluster,
     /// One pinnate frond, a palm's or a cycad's leaf: a midrib [`FoliageParams::leaf_size`] metres
     /// long that leaves the leaf point along the leaf's direction and arches down under its own
@@ -454,6 +454,12 @@ pub struct FoliageParams {
     pub leaf_size: f32,
     /// Random size variation (0–0.5).
     pub leaf_size_variation: f32,
+    /// How wide each of a [`LeafStyle::NeedleCluster`]'s six blades is, as a share of its length (0–1; the
+    /// other styles ignore it). A blade costs four triangles at any width, so width is how a conifer's
+    /// clump is made to fill its own outline without more clusters: six blades cover `6 * needle_width * leaf_size^2`
+    /// of surface against an outline of about `pi * leaf_size^2`, so they fill it at about 0.5. The default, 0.2,
+    /// is a star of thin blades.
+    pub needle_width: f32,
     /// How many leaves a strand ([`StrandParams`]) bears, as a share of [`density`](Self::density): a
     /// long thin twig carries a row of leaves of its own spacing, not the rate of a branch (1 = as
     /// every branch). Under [`FoliagePlacement::AllBranches`] a strand of length `l` has
@@ -559,6 +565,7 @@ impl Default for FoliageParams {
             cluster_size: 4,
             leaf_size: 0.3,
             leaf_size_variation: 0.15,
+            needle_width: 0.2,
             strand_density: 1.0,
             strand_size: 1.0,
             strand_angle: 0.0,
