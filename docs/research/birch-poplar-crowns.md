@@ -86,27 +86,31 @@ reach furthest and scales them up to the crown's box).
 
 | field | base birch | birch | base poplar | poplar |
 |---|---|---|---|---|
-| `branches.start` | 0.4 | 0.25 | | |
-| `branches.density` | 6 | 8 | | |
+| `branches.start` | 0.4 | 0.22 | | |
 | `branches.length` | 0.35 | 0.45 | | |
 | `branches.sub_branch_count` | 4 | 5 | | |
 | `branches.radius_ratio` | 0.2 | 0.3 | | |
 | `branches.gravity_strength` | 0.1 | 0.3 | | |
 | `branches.stiffness` | 0.7 | 0.5 | | |
-| `foliage.leaf_size` | 0.3 | 0.36 | 0.29 | 0.42 |
+| `foliage.leaf_size` | 0.3 | 0.42 | 0.29 | 0.46 |
 | `foliage.density` | 4 | 3 | 10 | 7 |
 | `trunk.leader_length` | | | 0.12 | 0.05 |
 | `branches.end` | | | 0.95 | 0.97 |
 
-The values were chosen by sweeps of the probe against the targets below and looked at in renders (`inspect` at 20 m and 12 m) before they were
-set; the numbers are in the log.
+The values were chosen by sweeps of the probe against the targets below and looked at in renders (`inspect` at 20 m, 12 m and 7 m) before they were
+set. Leaf size is the lever that costs nothing (a crossed-plane leaf is the same triangles at any size), so the birch's and the poplar's fill is
+bought with size first and with count second; the poplar's count falls. The birch's first set had `branches.density` 8 (fill 0.56, but 196 nodes
+and 17 300 wood triangles, twice the base's): density 6 with five twigs a primary and a bigger leaf gives 0.53 at 145 nodes. The poplar was
+tried at leaf sizes 0.42, 0.46 and 0.50 at the same count: 0.42 left bare stem between clumps at 9 m, 0.50 read as ivy at 9 m (against the
+EDIS sheet's "Texture: fine"), 0.46 is the middle. `branches.density` for the birch and the poplar's `branches.start` are not touched.
 
 ## Validation targets
 
 Set before the preset values were written, on seeds 1 to 4 (a crown that reads as the species, not a figure fitted to the sweep):
 
 1. **Birch fill** at least 0.50 from the front and the side (0.42 now; the maple 0.54, the oak 0.445: a light crown, not an empty one); the
-   lowest leaf at most 38% of the tree's height (47% now); width over height 0.45 to 0.65 (0.42 now).
+   lowest leaf at most 38% of the tree's height (47% now); width over height 0.45 to 0.65 (0.42 now; the fact sheet's spread of 15 to 25 ft
+   over a height of 40 to 50 ft is 0.30 to 0.63, "Crown density: open").
 2. **Poplar fill** at least 0.55 from the front and the side (0.43 now); width over height 0.17 to 0.25 (0.19 now; the protected test's 0.3 is
    the ceiling); the largest gap between leaf vertices at most 2% of the height (6.2% now: the top tuft joins the crown).
 3. **Cost**: birch foliage triangles at most 13 000 (the oak's is 14 064; 6 648 now); poplar at most the base's 25 664 (it falls: the leaf is
