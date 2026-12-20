@@ -118,6 +118,7 @@ growth:
   thickening_lag: 2.0
   leaf_threshold: 0.0
   crown_lead: 0.6
+  twig_lead: 0.0
 wind:
   sway: 0.9
   flutter: 1.0

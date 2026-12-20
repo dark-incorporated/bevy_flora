@@ -211,6 +211,12 @@ impl std::error::Error for UnknownPreset {}
 /// whorl reaches 35% of its height (`docs/research/crown-lead.md`). Every other preset takes the default.
 const CONIFER_CROWN_LEAD: f32 = 0.25;
 
+/// The `twig_lead` of the presets that leaf only the twigs at the ends of their branches (`TerminalBranches` and
+/// `TipClusters`: birch, poplar, redwood, cypress, bonsai, baobab and dragon tree): their twigs are the only wood that
+/// bears a leaf, so a young branch is bare until its twigs are born, and a twig born at its parent's tip is what puts
+/// a leafy tuft at the end of every young branch (`docs/research/terminal-twigs.md`). Every other preset takes the default.
+const TERMINAL_TWIG_LEAD: f32 = 0.6;
+
 fn oak() -> TreeParams {
     TreeParams {
         seed: 42,
@@ -564,9 +570,9 @@ fn birch() -> TreeParams {
             style: LeafStyle::CrossedPlanes,
             placement: FoliagePlacement::TerminalBranches,
             orientation: LeafOrientation::RandomUpward,
-            density: 3.5,
+            density: 5.0,
             cluster_size: 4,
-            leaf_size: 0.26,
+            leaf_size: 0.4,
             leaf_size_variation: 0.15,
             radius_threshold: 0.12,
             height_falloff: 0.35,
@@ -578,7 +584,7 @@ fn birch() -> TreeParams {
             scan: Some(LeafScan::Birch),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.961, 0.961, 0.863),
         bark: BarkParams { scan: Some(BarkScan::Birch), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -711,7 +717,7 @@ fn cypress() -> TreeParams {
         branches: BranchParams {
             start: 0.1,
             end: 0.95,
-            density: 3.0,
+            density: 6.0,
             length: 0.25,
             angle: 18.0,
             radius_ratio: 0.28,
@@ -757,7 +763,7 @@ fn cypress() -> TreeParams {
             orientation: LeafOrientation::RadialOutward,
             density: 4.0,
             cluster_size: 8,
-            leaf_size: 0.15,
+            leaf_size: 0.4,
             leaf_size_variation: 0.1,
             radius_threshold: 0.18,
             height_falloff: 0.15,
@@ -768,7 +774,7 @@ fn cypress() -> TreeParams {
             ..Default::default()
         },
         // A narrow cone like the spruce's: the same lead (see `spruce`).
-        growth: GrowthParams { crown_lead: CONIFER_CROWN_LEAD, ..Default::default() },
+        growth: GrowthParams { crown_lead: CONIFER_CROWN_LEAD, twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.290, 0.235, 0.165),
         bark: BarkParams { scan: Some(BarkScan::Cedar), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -862,7 +868,7 @@ fn bonsai() -> TreeParams {
             scan: Some(LeafScan::Bonsai),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.361, 0.251, 0.200),
         bark: BarkParams { scan: Some(BarkScan::Zelkova), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1147,7 +1153,7 @@ fn poplar() -> TreeParams {
             scan: Some(LeafScan::Poplar),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.553, 0.514, 0.435),
         bark: BarkParams { scan: Some(BarkScan::Sakura), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1239,7 +1245,7 @@ fn baobab() -> TreeParams {
             autumn: Some(Color::srgb(0.62, 0.48, 0.08)),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.506, 0.424, 0.369),
         bark: BarkParams { scan: Some(BarkScan::PalmTree), smooth_below: 0.20, fissured_above: 0.80 },
         style: RenderStyle::Natural,
@@ -1330,7 +1336,7 @@ fn dragon_tree() -> TreeParams {
             color: Color::srgb(0.286, 0.443, 0.255),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.463, 0.396, 0.322),
         bark: BarkParams { scan: Some(BarkScan::Hackberry), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1708,7 +1714,7 @@ fn redwood() -> TreeParams {
         branches: BranchParams {
             start: 0.5,
             end: 0.95,
-            density: 2.4,
+            density: 3.6,
             length: 0.35,
             angle: 75.0,
             radius_ratio: 0.25,
@@ -1717,7 +1723,7 @@ fn redwood() -> TreeParams {
             randomness: 0.1,
             up_attraction: -0.1,
             recursion: 1,
-            sub_branch_count: 2,
+            sub_branch_count: 3,
             sub_branch_scale: 0.4,
             length_variation: 0.1,
             sub_branch_position_bias: 0.0,
@@ -1754,7 +1760,7 @@ fn redwood() -> TreeParams {
             orientation: LeafOrientation::FollowBranch,
             density: 3.0,
             cluster_size: 5,
-            leaf_size: 0.18,
+            leaf_size: 0.9,
             leaf_size_variation: 0.1,
             radius_threshold: 0.15,
             height_falloff: 0.25,
@@ -1764,7 +1770,7 @@ fn redwood() -> TreeParams {
             color: Color::srgb(0.12, 0.32, 0.21),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.463, 0.263, 0.161),
         bark: BarkParams { scan: Some(BarkScan::Metasequoia), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
