@@ -473,6 +473,32 @@ fn scenarios() -> Vec<Scenario> {
         add(name.to_string(), params, *age);
     }
 
+    // A needle cluster's blades (`FoliageParams::needle_width`) on the spruce: no width at all, thin blades, blades as
+    // wide as they are long, and the spruce and the pine as they were before the blades were widened (a star of
+    // thin blades on a leaf size of 0.22 and 0.25, a leader a quarter and a fifth of the trunk), beside their
+    // `mature_*` pictures, and the new spruce young.
+    let needles: &[(&str, TreePreset, f32, Edit)] = &[
+        ("needles_spruce_zero", TreePreset::Spruce, inf, |p| p.foliage.needle_width = 0.0),
+        ("needles_spruce_thin", TreePreset::Spruce, inf, |p| p.foliage.needle_width = 0.1),
+        ("needles_spruce_square", TreePreset::Spruce, inf, |p| p.foliage.needle_width = 1.0),
+        ("needles_spruce_old", TreePreset::Spruce, inf, |p| {
+            p.foliage.needle_width = 0.2;
+            p.foliage.leaf_size = 0.22;
+            p.trunk.leader_length = 0.25;
+        }),
+        ("needles_pine_old", TreePreset::Pine, inf, |p| {
+            p.foliage.needle_width = 0.2;
+            p.foliage.leaf_size = 0.25;
+            p.trunk.leader_length = 0.2;
+        }),
+        ("needles_spruce_4", TreePreset::Spruce, 4.0, |_| {}),
+    ];
+    for (name, p, age, edit) in needles {
+        let mut params = preset(*p);
+        edit(&mut params);
+        add(name.to_string(), params, *age);
+    }
+
     // The season (`FloraSeason`, global): turning, every leaf turned, half fallen, bare, and bare
     // under snow. The pine is evergreen, so its first four must match its mature render; in the
     // snow its needles turn white on top.

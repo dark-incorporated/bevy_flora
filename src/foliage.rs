@@ -669,7 +669,7 @@ fn build_foliage(points: &[LeafPoint], foliage: &FoliageParams, style: RenderSty
                 LeafStyle::SingleQuad => single_quad(leaves, point, card.as_ref()),
                 LeafStyle::ClusterSphere => cluster_sphere(leaves, point),
                 LeafStyle::StarBurst => star_burst(leaves, point, card.as_ref()),
-                LeafStyle::NeedleCluster => needle_cluster(leaves, point),
+                LeafStyle::NeedleCluster => needle_cluster(leaves, point, foliage.needle_width),
                 LeafStyle::Frond => frond(leaves, point, coarse),
             }
         }
@@ -1133,10 +1133,10 @@ fn star_burst(mesh: &mut MeshData, point: &LeafPoint, card: Option<&Card>) {
     }
 }
 
-/// Six thin radiating quads.
-fn needle_cluster(mesh: &mut MeshData, point: &LeafPoint) {
+/// Six radiating blades, each `needle_width` (a share of its length) wide.
+fn needle_cluster(mesh: &mut MeshData, point: &LeafPoint, needle_width: f32) {
     let length = point.size;
-    let width = point.size * 0.1;
+    let width = point.size * needle_width * 0.5;
     let (_, _, forward) = build_basis(point.direction, point.rotation);
     for i in 0..6 {
         let angle = (i as f32 / 6.0) * TAU + point.rotation;
