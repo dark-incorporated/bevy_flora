@@ -1136,7 +1136,7 @@ fn star_burst(mesh: &mut MeshData, point: &LeafPoint, card: Option<&Card>) {
 /// Six thin radiating quads.
 fn needle_cluster(mesh: &mut MeshData, point: &LeafPoint) {
     let length = point.size;
-    let width = point.size * 0.1;
+    let width = point.size * std::env::var("NEEDLE_W").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.1);
     let (_, _, forward) = build_basis(point.direction, point.rotation);
     for i in 0..6 {
         let angle = (i as f32 / 6.0) * TAU + point.rotation;
