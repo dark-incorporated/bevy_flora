@@ -8,10 +8,36 @@ All notable changes to `bevy_flora`. The format follows
 ## [Unreleased]
 
 A trunk's root ridges are drawn as ridges: the baobab's foot is no longer a flat six-pointed star of plates, and the baobab's trunk top
-is no longer a flat disc (`docs/research/root-ridges.md`).
+is no longer a flat disc (`docs/research/root-ridges.md`). The spruce and the pine are full conifers instead of a pole with tufts
+(`docs/research/needle-width.md`).
+
+### Added
+
+- **`FoliageParams::needle_width`** (a new numeric `TreeParams` field, 98 now, range 0 to 1): the width of each of a
+  `LeafStyle::NeedleCluster`'s six blades as a share of its length. The default, 0.2, is the half-width the generator had
+  written in as a literal (`size * 0.1`), so every tree that does not set it, every `.tree.ron` and `.tree.yaml` file and every
+  other preset draws what it drew. A blade is four triangles at any width and a cluster 48 vertices, so width is how a conifer's
+  crown is made to fill its own outline without more clusters (six blades cover the disc they reach at about 0.5; Osone et al.
+  2021, doi 10.1371/journal.pone.0254599, on the conifer shoot as a clump; SpeedTree's Frond generator draws a bough as a ribbon).
+  Six gallery scenarios and a guide section (`docs/guide/appearance.md`).
 
 ### Changed
 
+- **The spruce and the pine are full conifers** (D-104, an assumed owner decision, `qa/visual_findings.md`). On the default needle path a
+  crown covered 0.18 (spruce) and 0.20 (pine) of its own extent, a pole with wire primaries and a star of needles every 30 to 40
+  cm (the oak's is 0.45); it covers 0.49 and 0.45 now, with `needle_width` 0.7, a leaf size of 0.38 and 0.32 m (was 0.22 and
+  0.25), the spruce's `foliage.density` 5.5 -> 4.6, and both `trunk.leader_length` 0.25 and 0.2 -> 0.15 (the six other presets'
+  value: at the new size a long leader carried a drum of clusters on a bare stem). A mature spruce has 15 030 foliage triangles
+  (was 18 306: fewer, bigger clusters), a pine 6 948 (was 6 996); the spruce is 7.4% shorter and the pine 3.2% (the leader), the
+  crown 2.9% and 2.6% wider; the skeleton, the wood and every other preset are the same triangles (498 of the 552 gallery
+  pictures identical). A forest of 300 separate spruces is 7% quicker to draw (`forest --mode naive`: 27.1 -> 25.1 ms), a
+  pooled one and the pool of the oak unchanged within the host's spread. `Spruce.params()` with `CrownStyle::Hull` (the
+  stylised winter conifer) draws the same 70 triangles with a slightly different top tier.
+- **A coarse level of detail asks a needle cluster how far it reaches.** `lod.rs` scales a kept leaf up to the room the full
+  tree's box leaves it and took a card's reach to be its size, true of thin blades and not of wide ones (1.059 times at 0.7):
+  the spruce's levels 1 and 2 overshot level 0's box by 2.4 and 4.2 cm (`levels_get_cheaper_and_keep_the_crown`, a protected
+  test, 1 cm). `foliage::needle_reach` says how far, as `FROND_REACH` does for a frond. At the default width the change is
+  half a percent of a coarse level's leaf size, and no gallery picture moved.
 - **A trunk with root ridges has the sides and rings its ridges need** (D-105). `root_bulge_unit` was sampled by only
   `radial_segments` ring vertices (the baobab and the redwood 12 for 6 ridges, the oak 8 for 5, the dead tree 8 for 4: two
   vertices a ridge, a triangle wave, so a ridge was a point), and the ridge fell off linearly over rings that were one
@@ -28,7 +54,7 @@ is no longer a flat disc (`docs/research/root-ridges.md`).
   21 870, willow 40 746 -> 41 370; whole trees 0.8% to 6.7%: oak +3.6%); trees without ridges (pine, spruce, birch, poplar,
   cypress, palm, juniper, fern, shrub) draw the same wood. `TreePreset::Baobab` has `trunk.termination` `FlatCap` -> `LeaderBranch` (D-100,
   an assumed owner decision, `qa/visual_findings.md`): a tapered stub over the limbs where a flat disc showed in the top view
-  from year 3. No new `TreeParams` field (97 now); the three flare fields say what a ridge is.
+  from year 3. No new `TreeParams` field for it; the three flare fields say what a ridge is.
 - **A `TrunkStyle::Prism` trunk draws no root ridges**, so it has exactly the `sides` it is given (the prism's tests already
   set the count to 0).
 - **The seam of a ring and of a cap is one point.** `emit_ring` and `emit_cap` computed the last vertex of a ring at an

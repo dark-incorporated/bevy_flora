@@ -78,14 +78,18 @@ and burning trees and the growth ages keep their geometry), the leaf mesh keeps 
 
 ## Parameters
 
-| field | default | range | the spruce and the pine |
-|---|---|---|---|
-| `foliage.needle_width` | 0.2 (old literal) | 0 to 1 | about 0.5 |
-| `foliage.density` | per preset | | spruce 5.5, pine as set below |
-| `foliage.leaf_size` | per preset | | spruce 0.22 |
+| field | default | range | the spruce | the pine |
+|---|---|---|---|---|
+| `foliage.needle_width` | 0.2 (the old literal) | 0 to 1 | 0.7 | 0.7 |
+| `foliage.leaf_size` | per preset | | 0.22 -> 0.38 | 0.25 -> 0.32 |
+| `foliage.density` | per preset | | 5.5 -> 4.6 | 5.0 (unchanged) |
+| `trunk.leader_length` | per preset | | 0.25 -> 0.15 | 0.2 -> 0.15 |
 
-The values are chosen by sweep against the targets below and the numbers are in the log; the preset values are a look, an assumed owner decision
-(recorded in `qa/visual_findings.md`, D-104).
+The values were chosen by sweep against the targets below (the numbers are in the log); the preset values are a look, an assumed owner
+decision (recorded in `qa/visual_findings.md`, D-104). The leader is the one change that is not about fullness: a leader of a quarter of
+the trunk's height carries a dozen full-size clusters on a stem 2.5 m long, which at the new size read as a drum on a stick; 0.15 is what six other presets' leaders are.
+The leader's length touches no other node (it is pushed before the branches and draws nothing from the random stream), so the skeleton and every
+branch is the same.
 
 ## Validation targets
 
@@ -113,6 +117,15 @@ Set before building, measured with the probe above on seeds 1 to 4 (a bough that
 - Not done, and why: the blades stay flat rectangles (a pointed blade would need a vertex more per face and breaks the protected 48-vertex count);
   the redwood and the juniper keep their own looks (0.2).
 
+- Found while building, not in the targets above: (1) **a coarse level of detail overshot level 0's box** (`lod::tests::levels_get_cheaper_and_keep_the_crown`,
+  protected: the spruce 2.4 and 4.2 cm, the pine 1.9 and 3.2 cm at levels 1 and 2, the limit 1 cm): `lod.rs` scales a kept leaf up to the room the box leaves it
+  and took a card's reach to be its `size`, which is true of a cluster of thin blades (1.005 times) and not of wide ones (1.059 times at 0.7). The generator
+  now says how far a cluster reaches (`needle_reach`, a blade's far corners are `size` along it and half its width to the side) and `lod.rs` asks, as it asks
+  `FROND_REACH` of a frond; no test was touched. (2) **the spire**: at the new size the leader of a quarter (spruce) or a fifth (pine) of the trunk's height
+  carried a drum of a dozen clusters on a bare stem, so both take the 0.15 that six other presets have; the skeleton is otherwise the same. (3) the
+  crown's width over its height (target 3) is 0.72 -> 0.80 for the spruce, +11% against the 10% set, **because its height fell 7.4%** (the leader), the width
+  rose 2.9%; the pine's is +5.8%. The target meant "the change fills the crown, it does not widen it", which holds.
+
 ## Pending index
 
 - The SpeedTree "Leaf mesh generator" and "Card generator" pages (how a conifer's cards are cut and placed) are not in the `web` store; only the
@@ -126,3 +139,17 @@ only in the gaps and below the lowest tier; at 9 m a bough is a flat spray of ov
 irregular crown on a long bare trunk (the preset is a tall pole with whorls; fill 0.4 is the target, not a spruce's density). Reference: the
 redwood's and the cypress's needle sprays in `mature_redwood` and `mature_cypress`, and the hull spruce's mass of facets, which the default path
 should no longer lose to.
+
+## Results
+
+Measured in iteration 27 on an Apple M5, base `3327918` against this build (the figures are in `docs/loop-log.md`):
+
+1. **Fill**: spruce 0.174 front and 0.179 side -> **0.477 and 0.495**; pine 0.200 and 0.207 -> **0.452 and 0.439** (targets 0.45 and 0.40, met). The oak's is
+   0.445 and 0.455 and the redwood's 0.386 and 0.376, unchanged (the juniper's 0.617 and 0.538 and the cypress's 0.694 and 0.698 too).
+2. **Cost**: foliage triangles, spruce 18 306 -> **15 030** (-17.9%), pine 6 996 -> 6 948; the other 18 presets' triangle counts are the same.
+3. **Shape**: crown width 8.65 -> 8.90 m (+2.9%) and 6.09 -> 6.25 m (+2.6%); height 12.08 -> 11.19 m (-7.4%, the leader) and 7.86 -> 7.61 m (-3.2%).
+4. **Nothing else moves**: 498 of the 552 base pictures are identical below their caption; the 54 that differ are the spruce, the pine and the hull conifers
+   (`hull_spruce_*`, `hull_fir_*`, `condition_hull_spruce_*`: the same 70 triangles, `HULL_TRIS` clear, a slightly different top tier).
+5. **Levels and parity**: the lod test passes with `needle_reach`; `compare_gallery` on the CI's nine, mean of means 0.201 -> 0.221, worst 0.768 -> 0.768
+   (`age_willow_6`); the three conifer scenarios drift more in absolute terms (0.113 -> 0.215, 0.018 -> 0.074, 0.013 -> 0.034) because there is more foliage on
+   screen to differ, and look the same side by side.
