@@ -84,11 +84,11 @@ side by side. `branches.break_chance` is the one the test holds (> 0.3), so the 
 | `trunk.taper` | 0.35 | 0.2 | a snag's trunk keeps its girth to the top |
 | `branches.start` | 0.2 | 0.22 | |
 | `branches.end` | 0.7 | 0.95 | limbs over the upper three quarters, not a band in the middle |
-| `branches.density` | 0.8 | 3.4 | `floor(0.73 * 7 m * 3.4)` primaries, a third missing |
-| `branches.length` | 0.4 | 0.55 | |
-| `branches.angle` | 50 | 60 | a spreading crown |
+| `branches.density` | 0.8 | 3.8 | `floor(0.73 * 7 m * 3.8)` = 19 primaries, a third missing; 3.4 left one seed at 28 nodes under the target |
+| `branches.length` | 0.4 | 0.6 | |
+| `branches.angle` | 50 | 50 | unchanged (60 with `up_attraction` 0.15 gave tiers of horizontal limbs, a bare fir; 50 with 0.3 an ovate crown) |
 | `branches.radius_ratio` | 0.35 | 0.5 | the thick limbs of class 2 (0.5 is the most `limits.rs` allows) |
-| `branches.up_attraction` | 0.0 | 0.15 | the limbs rise a little before they droop |
+| `branches.up_attraction` | 0.0 | 0.3 | the limbs sweep up and out before they droop at the tips: a broad-leaved crown, not a fir's tiers |
 | `branches.sub_branch_count` | 2 | 3 | some fine wood on the limbs, a third of it missing too |
 | `branches.length_variation` | 0.35 | 0.5 | no two limbs alike, some short |
 | `branches.gravity_strength` | 0.4 | 0.7 | limbs without leaves droop at their ends |
