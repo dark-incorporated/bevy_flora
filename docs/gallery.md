@@ -34,6 +34,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset birch|redwood|cypress --mode tree --age 2|4 (birch), 3|100 (redwood), 2|100 (cypress) --constant-size 0.85 --size 480x480 --yaw 30`, the top row with `--set growth.twig_lead=0` and the 0.50.0 values of `foliage.leaf_size`, `foliage.density`, `branches.density` and `branches.sub_branch_count` (listed in `CHANGELOG.md`), the bottom row as the presets draw them. The grown trees are the same at every `twig_lead`; the fuller crowns are the preset values.*
 
+### Species that read as their species: the baobab, dragon tree, Japanese maple and bonsai
+
+![The baobab, dragon tree, Japanese maple and bonsai grown, as 0.50.0 drew them (top row: a bottle trunk with two stubs of limb, a pole with two limbs, a pole with five thin spokes, a pole with two tufts) and with the crowns of this release (bottom row: a bole under a spread of massive forked limbs, an umbrella of forked limbs with tufts, a low mound of arching limbs in leaf to the ground, a twisted trunk with level limbs each carrying a leaf pad)](media/species-crowns.jpg)
+
+*`inspect --preset baobab|dragon_tree|japanese_maple|bonsai --mode tree --constant-size 0.55 --size 480x480 --yaw 30`, the top row with the 0.50.0 binary, the bottom row as the presets draw them (the values are listed in `CHANGELOG.md` and `docs/research/species-crowns.md`). The maple's limbs leave its trunk in one plane (`phyllotaxis_angle` 180, fixed by a protected test), so it reads as a ladder of spokes face-on, as here, and as a mound from the side.*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)
