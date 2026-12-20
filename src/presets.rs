@@ -2437,9 +2437,11 @@ mod tests {
                 let points: Vec<Vec2> = leaves.positions.iter().map(|&p| view(p)).collect();
                 let covered: f32 = leaves
                     .indices
-                    .chunks_exact(3)
-                    .map(|t| {
-                        let [a, b, c] = [t[0], t[1], t[2]].map(|i| points[i as usize]);
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|&t| {
+                        let [a, b, c] = t.map(|i| points[i as usize]);
                         (b - a).perp_dot(c - a).abs() * 0.5
                     })
                     .sum();
