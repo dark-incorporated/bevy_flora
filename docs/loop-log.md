@@ -2205,3 +2205,23 @@ conifers 0.25, the palm 0; a tree matures sooner as a consequence; an old `.tree
 `grown_age(age, mature_at)` (a fraction of `mature_at` for the spruce, fir and cypress hulls, juniper and fern) feeds a falling `mature_at` (spruce 15.9 -> 14.6, juniper 7.4 -> 6.0, fern 4.4 -> 3.4): a tree
 built at the same fraction is a little shorter than before; a consumer that wants the old timing sets `crown_lead: 0.0` on the params. No sibling repository under `~/dark-incorporated` and no file of the Sanctuary clone in `/tmp/f20/sanc` names `GrowthParams` (grepped), so the new field breaks no one's build.
 
+
+**Environment, for the next pass.** Every Rust build went to `/Volumes/rust_bucket/cargo-target`. The internal disk was at 91% (46 GB free) at the start, 42 GB free with this pass's 3.6 GB of scratch in `/tmp`, 46 GB
+free (91%) after the clean-up. Apple M5 (Metal), 10 cores, shared with other sessions' builds (load 6 to 8 at the end). Time by activity (wall clock 15:00 to about 18:30, 3 h 30 min; `~` inferred from file times):
+orient, the base's release example build and the baseline gallery ~9 min; the research note ~8 min; implementation, a first prototype and the **cold dev test build ~66 min (the dominant cost: a fresh debug slot of
+the cargo target, 36 min of it one Bevy build, before the first test could run)**; two protected-test conflicts found and fixed (the palm test, the spruce test), ~20 min; prototype contact sheets over seven leads
+and thirteen presets ~15 min, overlapped with the build; the change's release build 8 min; the gallery, its determinism run, `--gpu` and the CI seven before and after ~13 min; reading the pictures and the GPU parity
+~25 min; the forest bench 19 min (18 runs, nothing else running); docs and commits ~15 min; **the gate on the branch tree 51 min** (`cargo build` 15 min and the default-features `cargo build --examples` 18 min were cold
+Bevy builds; `nextest` 2 min, `clippy` 6 min, `doc` 3 min, `package` 2 min) and **6 min on the merged tree** (warm); **reverted or wasted ~10 min**: a scratch example (`zz_first_leaf`) and one prototype lead (0.35) that
+changed nothing visible. A script run with `cargo ... --all-features` reuses the cache of the gate's `--all-features` builds; `cargo build --examples` without features does not.
+
+**Release and clean-up (iteration 20).** **No release:** the last tag, v0.49.0, was cut at 15:00 today, three hours before the merge, and `AGENTS.md`'s six-hour minimum between releases is not met; the change sits
+under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, a Breaking note for 0.50.0), and the next release re-records the README clips (above) and runs `cargo semver-checks` (`GrowthParams` gains a public field). `loop/iter-20`
+pushed; merge `fa983cf` on `main` (`--no-ff`; `main` was the research commit `06898a4` on `origin/main` `4d3fc7b`, the branch contained it, and `git diff loop/iter-20` was empty, so the branch's gate is the merged tree's);
+**the gate was run again on the merged tree anyway**: all ten steps rc=0 in about 6 min warm (`nextest` 414 passed, 40 doctests, `clippy -D warnings`, `cargo doc -D warnings`, both example builds, `cargo package --locked`
+135 files); `main` pushed (`4d3fc7b..fa983cf`). **Removed, mine:** `/tmp/f20` (3.6 GB: the base and the change's release example binaries, the base, change, determinism, `--gpu` and CI-seven galleries, the prototype
+and contact sheets, the bench logs, the gate logs, the Sanctuary clone used for the `grown_age` and `GrowthParams` greps) and `package/bevy_flora-0.49.0` with `bevy_flora-0.49.0.crate` in the cargo target (this pass's
+`cargo package` output; 17 MB). The scratch examples `zz_first_leaf.rs` and `zz_doc.rs` were never committed and are removed. Kept: `/Volumes/rust_bucket/cargo-target` (the warm `debug`, `release` and `doc` builds) and the local and
+remote branch `loop/iter-20`. **Leftovers of earlier passes, listed and not touched:** the worktree `/Users/ladvien/.local/state/dark-inc-docs/20261122T0456Z/wt/bevy_flora` (branch `docs/regenerate-20261122T0456Z`, at `42ec6a4`,
+**47 uncommitted changes**: not clean, not a removal candidate), `/Users/ladvien/.local/state/dark-inc-docs/check-20261122T0009Z` (JSON), `/Volumes/rust_bucket/cargo-target/package/bevy_flora-0.47.0.crate` (4.1 MB, iteration
+18's) and `package/tmp-crate` (cargo's scratch, rewritten by this pass's packaging), the branch `wiggum/parked-pass-9-20261102-054127` (stale) and the branches `loop/iter-4` to `-20` (not deleted).
