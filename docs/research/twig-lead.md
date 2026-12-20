@@ -194,4 +194,4 @@ Base `1e24389`, Apple M5 (Metal), the gallery of 540 scenarios before and 552 af
    that much is noise), redwood 8.52 to 8.39 (-1.5%), cypress 9.48 to 8.70 (-8.2%), birch 9.58 to 9.43 (-1.6%). A grown tree of the
    three is 2.1 to 2.9 times the leaf triangles and `build_tree` takes 0.9 to 1.3 ms longer (birch 0.62 to 1.54, redwood 0.92 to
    1.93, cypress 1.23 to 2.50 ms); a grown poplar, bonsai, baobab and dragon tree build as before, and a young tree builds slower
-   because it has its leaves (the poplar at age 4 1.8 to 3.5 ms).
+   because it has its leaves (the poplar at age 2 0.9 to 3.0 ms, 3 584 to 20 992 leaf triangles, and at age 3 2.6 to 3.5 ms; at age 4 3.4 to 3.5).
