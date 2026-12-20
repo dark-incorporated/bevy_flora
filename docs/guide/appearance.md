@@ -116,6 +116,25 @@ fn a_fuller_curtain() -> bevy_flora::TreeParams {
 }
 ```
 
+### A conifer's needle clump: `foliage.needle_width`
+
+![The spruce and the pine at 20 m, as 0.51.0 drew them (a pole with thin sprigs on bare wire limbs) and as this release draws them (tiers of boughs, an open crown of sprays)](../media/needle-width.jpg)
+
+*`inspect --preset spruce --mode tree --distance 20 --eye 4 --look 0.45 --fov 45`, the spruce and the pine, each as 0.51.0 drew it and as it is drawn now.*
+
+A conifer's leaf is a shoot, a clump of needles that reads as one solid spray at any distance a game shows a tree from (Osone et al. 2021 measure the clump's own outline against its needles' area; SpeedTree draws a bough as a ribbon, not as needles). `LeafStyle::NeedleCluster` draws the clump as six blades radiating from a point, and `FoliageParams::needle_width` is how wide each blade is as a share of its length: 0.2, the default, is a star of thin blades, and about 0.5 makes the six cover the disc they reach (6 · width · length² against π · length²). A blade is four triangles at any width, so width is the cheap way to fill a crown: the spruce and the pine take 0.7, a leaf size of 0.36 and 0.32 m, and cost what they cost before (18 186 and 6 948 foliage triangles against 18 306 and 6 996). The crown they cover (the foliage's triangles drawn into a 5 cm grid, the covered cells over the cells inside each band's own extent) went from 0.18 and 0.20 to 0.48 and 0.45 of itself, the oak's being 0.45; the two presets' leaders are 0.15 of the trunk's height, as six other presets' are, where they were a quarter and a fifth, so the tuft on the spire sits on a shorter stem. Every other preset, and every `.tree.ron` that does not name the field, draws what it drew.
+
+```rust,no_run
+use bevy_flora::{LeafStyle, TreePreset};
+
+fn a_fuller_conifer() -> bevy_flora::TreeParams {
+    let mut spruce = TreePreset::Spruce.params();
+    spruce.foliage.needle_width = 0.9; // blades nearly as wide as long
+    assert_eq!(spruce.foliage.style, LeafStyle::NeedleCluster);
+    spruce
+}
+```
+
 ### A palm's fronds: `LeafStyle::Frond`
 
 ![The palm preset at 24 m: left as 0.48.0 drew it, a bare trunk with six thin sticks and an oval card on the end of each; right as 0.49.0 draws it, a tall slightly curved bare trunk under a rosette of about twenty arching feathered fronds](../media/palm.jpg)
