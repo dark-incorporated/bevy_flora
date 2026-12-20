@@ -507,6 +507,7 @@ fn skeleton_mesh_inner(
         Some(sides) => {
             let mut p = params.clone();
             p.trunk.radial_segments = sides;
+            p.trunk.root_flare_count = 0;
             p.mesh.smooth_iterations = 0;
             prismatic = p;
             &prismatic

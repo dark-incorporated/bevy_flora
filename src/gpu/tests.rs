@@ -7,7 +7,7 @@ use super::mesh::{GrowthData, build_growth_data};
 use super::state::{CONE, GrowthState, TOP_CAP};
 use crate::foliage::{foliage_meshes, leaf_points_for_node, leaf_ranks};
 use crate::mesh::branch::{WoodPiece, WoodSpan, skeleton_mesh_with};
-use crate::mesh::trunk::{trunk_pieces, trunk_ring_count};
+use crate::mesh::trunk::{trunk_pieces, trunk_ring_count, trunk_sides};
 use crate::params::{FoliagePlacement, LeafOrientation, TreeParams, TrunkTermination};
 use crate::pipeline::aged_skeleton;
 use crate::presets::TreePreset;
@@ -226,7 +226,7 @@ fn check_trunk(
     gpu_mesh: &crate::mesh::MeshData,
 ) {
     let trunk = &params.trunk;
-    let ring_len = trunk.radial_segments.max(3) as usize + 1;
+    let ring_len = trunk_sides(trunk) as usize + 1;
     let rings = trunk_ring_count(trunk) as usize;
     let cpu_has_cone = state.trunk_flags & super::state::CONE != 0;
     let cpu_has_top = state.trunk_flags & super::state::TOP_CAP != 0;
