@@ -335,7 +335,7 @@ fn pine() -> TreeParams {
             root_flare_spread: 0.0,
             root_flare_height: 0.15,
             termination: TrunkTermination::LeaderBranch,
-            leader_length: 0.2,
+            leader_length: 0.15,
             leader_taper: 0.05,
             leader_has_branches: false,
             twist: 0.0,
@@ -389,8 +389,9 @@ fn pine() -> TreeParams {
             orientation: LeafOrientation::FollowBranch,
             density: 5.0,
             cluster_size: 6,
-            leaf_size: 0.25,
+            leaf_size: 0.32,
             leaf_size_variation: 0.1,
+            needle_width: 0.7,
             radius_threshold: 0.25,
             height_falloff: 0.2,
             droop: 0.05,
@@ -997,7 +998,7 @@ fn spruce() -> TreeParams {
             root_flare_spread: 0.0,
             root_flare_height: 0.15,
             termination: TrunkTermination::LeaderBranch,
-            leader_length: 0.25,
+            leader_length: 0.15,
             leader_taper: 0.03,
             leader_has_branches: false,
             twist: 0.0,
@@ -1049,10 +1050,11 @@ fn spruce() -> TreeParams {
             style: LeafStyle::NeedleCluster,
             placement: FoliagePlacement::AllBranches,
             orientation: LeafOrientation::FollowBranch,
-            density: 5.5,
+            density: 4.6,
             cluster_size: 7,
-            leaf_size: 0.22,
+            leaf_size: 0.38,
             leaf_size_variation: 0.08,
+            needle_width: 0.7,
             radius_threshold: 0.22,
             height_falloff: 0.18,
             droop: 0.08,
@@ -2310,6 +2312,76 @@ mod tests {
         assert!(jmaple.branches.flatness > 0.5);
         assert_eq!(jmaple.branches.phyllotaxis_angle, 180.0);
         assert_eq!(jmaple.branches.crown_shape, CrownShape::Spreading);
+    }
+
+    /// How much of a crown, seen from `axis`, its foliage covers: the foliage's triangles drawn into a 5 cm grid, and per band of
+    /// the crown's height (eight bands from 15% to 95% of the foliage's span) the covered cells over the cells inside that band's
+    /// own horizontal extent, averaged over the bands. Sky between the boughs of a tier counts, the gap above the crown and the
+    /// width of the crown do not.
+    fn crown_fill(foliage: &crate::mesh::MeshData, side_on: bool) -> f32 {
+        use bevy::math::Vec2;
+        const CELL_M: f32 = 0.05;
+        const BANDS: usize = 8;
+        let seen: Vec<Vec2> = foliage.positions.iter().map(|p| if side_on { Vec2::new(p.z, p.y) } else { Vec2::new(p.x, p.y) }).collect();
+        let (lo, hi) = seen.iter().fold((Vec2::MAX, Vec2::MIN), |(lo, hi), &p| (lo.min(p), hi.max(p)));
+        let (w, h) = (((hi.x - lo.x) / CELL_M) as usize + 2, ((hi.y - lo.y) / CELL_M) as usize + 2);
+        let mut covered = vec![false; w * h];
+        for tri in foliage.indices.as_chunks::<3>().0 {
+            let [a, b, c] = tri.map(|i| seen[i as usize]);
+            let (min, max) = (a.min(b).min(c), a.max(b).max(c));
+            let det = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+            for iy in (((min.y - lo.y) / CELL_M) as usize)..=((((max.y - lo.y) / CELL_M) as usize) + 1).min(h - 1) {
+                for ix in (((min.x - lo.x) / CELL_M) as usize)..=((((max.x - lo.x) / CELL_M) as usize) + 1).min(w - 1) {
+                    let at = lo + Vec2::new(ix as f32 + 0.5, iy as f32 + 0.5) * CELL_M;
+                    let l1 = ((b.y - c.y) * (at.x - c.x) + (c.x - b.x) * (at.y - c.y)) / det;
+                    let l2 = ((c.y - a.y) * (at.x - c.x) + (a.x - c.x) * (at.y - c.y)) / det;
+                    // A cell centre inside the triangle or within 2% of its edge.
+                    if det.abs() > 1e-12 && l1 >= -0.02 && l2 >= -0.02 && 1.0 - l1 - l2 >= -0.02 {
+                        covered[iy * w + ix] = true;
+                    }
+                }
+            }
+        }
+        let span = hi.y - lo.y;
+        let row_at = |share: f32| ((span * (0.15 + 0.80 * share / BANDS as f32)) / CELL_M) as usize;
+        let (mut total, mut bands) = (0.0, 0.0);
+        for band in 0..BANDS {
+            let rows = row_at(band as f32)..=row_at(band as f32 + 1.0).min(h - 1);
+            let (mut left, mut right) = (w, 0);
+            for iy in rows.clone() {
+                for ix in (0..w).filter(|&ix| covered[iy * w + ix]) {
+                    (left, right) = (left.min(ix), right.max(ix));
+                }
+            }
+            if left >= right {
+                continue;
+            }
+            let (mut hits, mut cells) = (0, 0);
+            for iy in rows {
+                for ix in left..=right {
+                    cells += 1;
+                    hits += usize::from(covered[iy * w + ix]);
+                }
+            }
+            total += hits as f32 / cells as f32;
+            bands += 1.0;
+        }
+        total / bands
+    }
+
+    /// The spruce and the pine were a pole with tufts on the default needle path: their crowns covered 0.18 and 0.20 of themselves
+    /// (D-104; the oak's 0.45, the redwood's 0.38), because a cluster's blades were a fifth as wide as long and a blade costs four
+    /// triangles at any width. They are the oak's now, at the triangles they had (18 306 and 6 996, with a ceiling for what a
+    /// forest of them can afford).
+    #[test]
+    fn a_spruce_and_a_pine_fill_their_crowns_at_the_triangles_they_had() {
+        for (preset, fill, triangles) in [(TreePreset::Spruce, 0.45, 31_000), (TreePreset::Pine, 0.40, 14_000)] {
+            let tree = crate::pipeline::build_tree(&preset.params(), f32::INFINITY);
+            let (front, side) = (crown_fill(&tree.foliage, false), crown_fill(&tree.foliage, true));
+            assert!(front >= fill && side >= fill, "{preset:?}: crown fill {front:.2} from the front and {side:.2} from the side, want {fill}");
+            let drawn = tree.foliage.indices.len() / 3;
+            assert!(drawn <= triangles, "{preset:?}: {drawn} foliage triangles, ceiling {triangles}");
+        }
     }
 
     #[test]
