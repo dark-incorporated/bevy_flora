@@ -17,6 +17,11 @@ use crate::skeleton::{Node, NodeKind, Skeleton, trunk_radius_at, trunk_wobble};
 /// trunk, and not a bare pole until the stem has reached the height the crown stands at.
 pub const DEFAULT_CROWN_LEAD: f32 = 0.6;
 
+/// The share of a branch's growth after which its leaves appear unless a species says otherwise: none. A leaf is born
+/// with its branch and grows with it, as on a young shoot (`docs/research/leaf-on-a-young-shoot.md`; SpeedTree's
+/// "Parent's start and end" leaf timing).
+pub const DEFAULT_LEAF_THRESHOLD: f32 = 0.0;
+
 /// Timing of growth, in age units ("years").
 #[derive(Clone, Debug, PartialEq, Reflect)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize), serde(default, deny_unknown_fields))]
@@ -34,7 +39,10 @@ pub struct GrowthParams {
     /// Radii reach full size after `duration * thickening_lag`.
     pub thickening_lag: f32,
     /// Leaves appear once a node's length progress reaches this; leaf size
-    /// scales to full at progress 1.
+    /// scales from nothing at this progress to full at progress 1. At the default, 0
+    /// ([`DEFAULT_LEAF_THRESHOLD`]), a branch carries leaves from the moment it is born and they grow
+    /// with it, so a young tree is in leaf as soon as it has a crown; 0.5 makes a branch wait until
+    /// it is half grown, 1 until it is grown (`docs/research/leaf-on-a-young-shoot.md`).
     pub leaf_threshold: f32,
     /// How early the crown forms on a growing trunk, 0 to 1 ([`DEFAULT_CROWN_LEAD`] unless set). A
     /// branch the trunk carries stands at a fraction `u` of the full trunk ([`Node::attach_t`]). At 0
@@ -55,7 +63,7 @@ impl Default for GrowthParams {
             branch_fraction: 0.35,
             child_duration_scale: 0.8,
             thickening_lag: 2.0,
-            leaf_threshold: 0.5,
+            leaf_threshold: DEFAULT_LEAF_THRESHOLD,
             crown_lead: DEFAULT_CROWN_LEAD,
         }
     }

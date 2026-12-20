@@ -23,9 +23,9 @@ use bevy::ecs::component::Component;
 use bevy::math::{Isometry3d, Quat, Vec3};
 use bevy::shape::Capsule3d;
 
-use crate::foliage::node_leaf_scale;
+use crate::foliage::{TERMINAL_LEAF_SPAN, node_leaf_scale};
 use crate::params::{FoliagePlacement, TreeParams};
-use crate::skeleton::{NodeKind, Skeleton, trunk_radius_at};
+use crate::skeleton::{Node, NodeKind, Skeleton, trunk_radius_at};
 
 /// Capsules up a trunk taller than 3 m.
 const TRUNK_PIECES: u32 = 3;
@@ -210,15 +210,13 @@ impl TreeShape {
                 // A leaf reaches its size (or a tip cluster its radius) from where it sits.
                 let pad = Vec3::splat(foliage.leaf_size * scale * (1.0 + foliage.leaf_size_variation.max(0.0)) * 1.5);
                 let end = node.point_at(1.0);
-                // Leaves along a branch sit on its wood, which a bent branch arches past both ends.
-                let (wood_lo, wood_hi) = if foliage.placement == FoliagePlacement::AllBranches {
-                    if node.bend > 0.0 {
-                        node.axis(node.axis_points()).into_iter().fold((end, end), |(lo, hi), (c, _)| (lo.min(c), hi.max(c)))
-                    } else {
-                        (node.start.min(end), node.start.max(end))
-                    }
-                } else {
-                    (end, end)
+                // Leaves sit on the wood they hang from: along the whole of it under `AllBranches`, on its
+                // last stretch under `TerminalBranches` (a young leader's leaves are a leaf-size or two
+                // from its tip, but its stretch is longer than that), round its tip under `TipClusters`.
+                let (wood_lo, wood_hi) = match foliage.placement {
+                    FoliagePlacement::AllBranches => wood_span(node, 0.0),
+                    FoliagePlacement::TerminalBranches => wood_span(node, 1.0 - TERMINAL_LEAF_SPAN),
+                    FoliagePlacement::TipClusters => (end, end),
                 };
                 let lo = wood_lo - pad;
                 let hi = wood_hi + pad;
@@ -254,6 +252,24 @@ impl TreeShape {
     pub fn height(&self) -> f32 {
         self.max.y
     }
+}
+
+/// The box of the stretch of `node`'s wood from the share `from` of its length to its tip. A bent
+/// branch arches past both ends of its chord, so its axis points are counted.
+fn wood_span(node: &Node, from: f32) -> (Vec3, Vec3) {
+    let (begin, end) = (node.point_at(from), node.point_at(1.0));
+    let (mut lo, mut hi) = (begin.min(end), begin.max(end));
+    if node.bend > 0.0 {
+        let axis = node.axis(node.axis_points());
+        let last = (axis.len() - 1) as f32;
+        for (k, (c, _)) in axis.into_iter().enumerate() {
+            if k as f32 >= from * last {
+                lo = lo.min(c);
+                hi = hi.max(c);
+            }
+        }
+    }
+    (lo, hi)
 }
 
 /// Whether node `i` grows leaves under its foliage placement (the skeleton decides: thick wood
@@ -303,6 +319,37 @@ mod tests {
                 // only: the crown is not the whole tree's box when leaves sit at the tips).
                 let points = collect_leaf_points(&tree.skeleton, &params.foliage, &params.growth, &params.trunk, params.seed);
                 assert_eq!(points.is_empty(), shape.crown.is_none(), "{preset:?} at {age}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_crown_holds_a_saplings_leaves_whatever_its_leaf_timing() {
+        // D-086: leaves are born with their branch, so a sapling's leader and twigs carry leaves a few
+        // centimetres across on wood that is itself short. A terminal branch's leaves sit on its last fifth
+        // (`TERMINAL_LEAF_SPAN`), which is longer than the pad of a leaf that small: the box has to span the
+        // stretch, not the tip (a redwood leader 0.34 m long put its leaves 1.3 cm below the crown).
+        for preset in TreePreset::ALL {
+            for threshold in [0.0, 0.25] {
+                let mut params = preset.params();
+                params.growth.leaf_threshold = threshold;
+                for age in [0.5, 1.0, 1.5, 2.5, 3.5, 4.5] {
+                    let tree = build_tree(&params, age);
+                    let shape = TreeShape::from_skeleton(&tree.skeleton, &params, TreeShape::DEFAULT_LIMB_RADIUS);
+                    let leaves = &tree.foliage.positions;
+                    match shape.crown {
+                        None => assert!(leaves.is_empty(), "{preset:?} at {age}, threshold {threshold}: leaves but no crown"),
+                        Some((center, half)) => {
+                            for p in leaves {
+                                let d = (*p - center).abs() - half;
+                                assert!(
+                                    d.max_element() <= 1e-3,
+                                    "{preset:?} at {age}, threshold {threshold}: leaf vertex {p} is {d} outside the crown"
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
     }
