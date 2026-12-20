@@ -474,6 +474,7 @@ fn build_fields() -> Vec<ParamField> {
         count!(foliage.cluster_size, 0, 64),
         float!(foliage.leaf_size, Metres, 0.0, 64.0),
         float!(foliage.leaf_size_variation, None, 0.0, 1.0),
+        float!(foliage.needle_width, None, 0.0, 1.0),
         // A strand's leaf rate and size are shares of the tree's own: a rate up to 16 times (the node's own
         // cap, `MAX_LEAVES_PER_NODE`, holds the count), a size up to 8 times.
         float!(foliage.strand_density, None, 0.0, 16.0),
