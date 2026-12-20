@@ -260,3 +260,20 @@ what it rests on; this file only says what exists. Newest additions last in each
   additions on 2026-12-19 (S-MARC, a quantum spin-systems paper, InstantID): nothing on trees, plants, foliage, phenology,
   fire, impostors, wind or felling. `discover providers` for leaf expansion against shoot extension returned orchard-crop
   gas-exchange papers only, and Semantic Scholar rate-limited the call.
+
+## Twigs born on a growing branch (`GrowthParams::twig_lead`)
+
+Searches (`recall`, `documents`, in the `academic` store) for sylleptic and proleptic shoots, a shoot's leaves "on the last nodes",
+and a young tree's branching order found what the note quotes:
+
+- `10.1093_aob_mcy232`: Prats-Llinas et al. 2019, Ann. Bot. (peach: "three types of shoots can be distinguished depending on the
+  time of their appearance: sylleptic, proleptic and epicormic"; checked with `cite`).
+- `10.1371_journal.pone.0127539`: Ben Sadok et al. 2015, PLoS ONE (olive, the juvenile phase: sylleptic shoots are "shoots
+  developed immediately without bud resting period"; checked with `cite`).
+- `10.1051_forest:2005048`: Roggy et al. 2005 (already quoted in `crown-lead.md`: stage 1 "seedlings with unbranched main stem
+  (order 1 axis, A1) and simple leaves on the last nodes"; checked again with `cite`).
+- Web, not indexed: the SpeedTree Modeler 10 manual, "Branch generator properties", Growth, Timing ("Parent", "In place",
+  "Parent's start and end").
+- The `documents` list (`added_after` 2026-12-19T12:00:00Z) showed no new document since the last pass: nothing to re-scan.
+  None of the corpus papers is about a redwood's or a cypress's twig order; the preset values of those two are looks (a leaf
+  card is a spray of needles), not sourced numbers.

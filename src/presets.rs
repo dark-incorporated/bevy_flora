@@ -211,6 +211,12 @@ impl std::error::Error for UnknownPreset {}
 /// whorl reaches 35% of its height (`docs/research/crown-lead.md`). Every other preset takes the default.
 const CONIFER_CROWN_LEAD: f32 = 0.25;
 
+/// The `twig_lead` of the presets that leaf only the twigs at the ends of their branches (`TerminalBranches` and
+/// `TipClusters`: birch, poplar, redwood, cypress, bonsai, baobab and dragon tree): their twigs are the only wood that
+/// bears a leaf, so a young branch is bare until its twigs are born, and a twig born at its parent's tip is what puts
+/// a leafy tuft at the end of every young branch (`docs/research/twig-lead.md`). Every other preset takes the default.
+const TERMINAL_TWIG_LEAD: f32 = 0.6;
+
 fn oak() -> TreeParams {
     TreeParams {
         seed: 42,
@@ -520,7 +526,7 @@ fn birch() -> TreeParams {
         branches: BranchParams {
             start: 0.4,
             end: 0.95,
-            density: 3.0,
+            density: 6.0,
             length: 0.35,
             angle: 40.0,
             radius_ratio: 0.2,
@@ -529,7 +535,7 @@ fn birch() -> TreeParams {
             randomness: 0.2,
             up_attraction: 0.3,
             recursion: 1,
-            sub_branch_count: 3,
+            sub_branch_count: 4,
             sub_branch_scale: 0.5,
             length_variation: 0.15,
             sub_branch_position_bias: 0.1,
@@ -564,9 +570,9 @@ fn birch() -> TreeParams {
             style: LeafStyle::CrossedPlanes,
             placement: FoliagePlacement::TerminalBranches,
             orientation: LeafOrientation::RandomUpward,
-            density: 3.5,
+            density: 4.0,
             cluster_size: 4,
-            leaf_size: 0.26,
+            leaf_size: 0.3,
             leaf_size_variation: 0.15,
             radius_threshold: 0.12,
             height_falloff: 0.35,
@@ -578,7 +584,7 @@ fn birch() -> TreeParams {
             scan: Some(LeafScan::Birch),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.961, 0.961, 0.863),
         bark: BarkParams { scan: Some(BarkScan::Birch), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -711,7 +717,7 @@ fn cypress() -> TreeParams {
         branches: BranchParams {
             start: 0.1,
             end: 0.95,
-            density: 3.0,
+            density: 6.0,
             length: 0.25,
             angle: 18.0,
             radius_ratio: 0.28,
@@ -757,7 +763,7 @@ fn cypress() -> TreeParams {
             orientation: LeafOrientation::RadialOutward,
             density: 4.0,
             cluster_size: 8,
-            leaf_size: 0.15,
+            leaf_size: 0.4,
             leaf_size_variation: 0.1,
             radius_threshold: 0.18,
             height_falloff: 0.15,
@@ -768,7 +774,7 @@ fn cypress() -> TreeParams {
             ..Default::default()
         },
         // A narrow cone like the spruce's: the same lead (see `spruce`).
-        growth: GrowthParams { crown_lead: CONIFER_CROWN_LEAD, ..Default::default() },
+        growth: GrowthParams { crown_lead: CONIFER_CROWN_LEAD, twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.290, 0.235, 0.165),
         bark: BarkParams { scan: Some(BarkScan::Cedar), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -862,7 +868,7 @@ fn bonsai() -> TreeParams {
             scan: Some(LeafScan::Bonsai),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.361, 0.251, 0.200),
         bark: BarkParams { scan: Some(BarkScan::Zelkova), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1147,7 +1153,7 @@ fn poplar() -> TreeParams {
             scan: Some(LeafScan::Poplar),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.553, 0.514, 0.435),
         bark: BarkParams { scan: Some(BarkScan::Sakura), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1239,7 +1245,7 @@ fn baobab() -> TreeParams {
             autumn: Some(Color::srgb(0.62, 0.48, 0.08)),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.506, 0.424, 0.369),
         bark: BarkParams { scan: Some(BarkScan::PalmTree), smooth_below: 0.20, fissured_above: 0.80 },
         style: RenderStyle::Natural,
@@ -1330,7 +1336,7 @@ fn dragon_tree() -> TreeParams {
             color: Color::srgb(0.286, 0.443, 0.255),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.463, 0.396, 0.322),
         bark: BarkParams { scan: Some(BarkScan::Hackberry), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -1708,7 +1714,7 @@ fn redwood() -> TreeParams {
         branches: BranchParams {
             start: 0.5,
             end: 0.95,
-            density: 2.4,
+            density: 3.6,
             length: 0.35,
             angle: 75.0,
             radius_ratio: 0.25,
@@ -1717,7 +1723,7 @@ fn redwood() -> TreeParams {
             randomness: 0.1,
             up_attraction: -0.1,
             recursion: 1,
-            sub_branch_count: 2,
+            sub_branch_count: 3,
             sub_branch_scale: 0.4,
             length_variation: 0.1,
             sub_branch_position_bias: 0.0,
@@ -1754,7 +1760,7 @@ fn redwood() -> TreeParams {
             orientation: LeafOrientation::FollowBranch,
             density: 3.0,
             cluster_size: 5,
-            leaf_size: 0.18,
+            leaf_size: 0.9,
             leaf_size_variation: 0.1,
             radius_threshold: 0.15,
             height_falloff: 0.25,
@@ -1764,7 +1770,7 @@ fn redwood() -> TreeParams {
             color: Color::srgb(0.12, 0.32, 0.21),
             ..Default::default()
         },
-        growth: GrowthParams::default(),
+        growth: GrowthParams { twig_lead: TERMINAL_TWIG_LEAD, ..Default::default() },
         trunk_color: Color::srgb(0.463, 0.263, 0.161),
         bark: BarkParams { scan: Some(BarkScan::Metasequoia), smooth_below: 0.03, fissured_above: 0.15 },
         style: RenderStyle::Natural,
@@ -2386,5 +2392,65 @@ mod tests {
         // A caller can hand it on as a `dyn Error`.
         let boxed: Box<dyn std::error::Error> = Box::new(error);
         assert_eq!(boxed.to_string(), text);
+    }
+
+    /// The area of the convex hull of `points` (Andrew's monotone chain), in the units of the points squared.
+    fn hull_area(mut points: Vec<bevy::math::Vec2>) -> f32 {
+        points.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+        points.dedup();
+        let turn = |o: bevy::math::Vec2, a: bevy::math::Vec2, b: bevy::math::Vec2| (a - o).perp_dot(b - o);
+        let chain = |points: &mut dyn Iterator<Item = bevy::math::Vec2>| {
+            let mut chain: Vec<bevy::math::Vec2> = Vec::new();
+            for p in points {
+                while chain.len() >= 2 && turn(chain[chain.len() - 2], chain[chain.len() - 1], p) <= 0.0 {
+                    chain.pop();
+                }
+                chain.push(p);
+            }
+            chain.pop();
+            chain
+        };
+        let mut hull = chain(&mut points.iter().copied());
+        hull.extend(chain(&mut points.iter().rev().copied()));
+        (0..hull.len()).map(|i| hull[i].perp_dot(hull[(i + 1) % hull.len()])).sum::<f32>().abs() * 0.5
+    }
+
+    /// The least share of its leaf hull that the projected leaves of a grown tree cover: the redwood's was 0.036
+    /// (D-088: 1 944 leaf triangles of 0.18 m on a 23 m tree, a spar with specks), the birch's 0.42; the sparsest
+    /// of the other presets is the spruce's 0.73.
+    const CROWN_COVER_FLOOR: f32 = 0.6;
+
+    #[test]
+    fn a_grown_tree_of_every_preset_has_a_crown_not_a_scatter_of_leaves() {
+        use bevy::math::{Vec2, Vec3};
+        let mut checked = 0;
+        for preset in TreePreset::ALL {
+            let params = preset.params();
+            let tree = crate::pipeline::build_tree(&params, f32::INFINITY);
+            let leaves = &tree.foliage;
+            if leaves.indices.is_empty() {
+                continue;
+            }
+            // From the front and from the side: the area the leaf triangles cover on the picture plane, over the
+            // area of the convex hull of the leaves, which overlaps count more than once in.
+            let covers = |view: fn(Vec3) -> Vec2| {
+                let points: Vec<Vec2> = leaves.positions.iter().map(|&p| view(p)).collect();
+                let covered: f32 = leaves
+                    .indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|&t| {
+                        let [a, b, c] = t.map(|i| points[i as usize]);
+                        (b - a).perp_dot(c - a).abs() * 0.5
+                    })
+                    .sum();
+                covered / hull_area(points).max(f32::EPSILON)
+            };
+            let cover = 0.5 * (covers(|p| Vec2::new(p.x, p.y)) + covers(|p| Vec2::new(p.z, p.y)));
+            assert!(cover >= CROWN_COVER_FLOOR, "{}: its leaves cover {cover:.3} of their hull, under {CROWN_COVER_FLOOR}", preset.name());
+            checked += 1;
+        }
+        assert!(checked >= 15, "only {checked} presets were checked");
     }
 }

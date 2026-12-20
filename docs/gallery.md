@@ -28,6 +28,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset maple --mode tree --age 1.5|2|3|4 --constant-size 0.85 --yaw 30`, the top row with `--set growth.leaf_threshold=0.5` (a branch leafs when it is half grown), the bottom row as the preset draws it (0).*
 
+### A young branch's twigs: `twig_lead`
+
+![The birch at ages 2 and 4, the redwood at 3 and grown, the cypress at 2 and grown, as 0.50.0 drew them (top row: twigs born when their branch is long enough, a pole or a spar of bare spikes with a few specks, the grown redwood 1 944 leaf triangles of 0.18 m) and with `twig_lead` 0.6 and the fuller redwood, cypress and birch (bottom row: a leafy tuft on every limb, a conical redwood, a dense dark cypress)](media/twig-lead.jpg)
+
+*`inspect --preset birch|redwood|cypress --mode tree --age 2|4 (birch), 3|100 (redwood), 2|100 (cypress) --constant-size 0.85 --size 480x480 --yaw 30`, the top row with `--set growth.twig_lead=0` and the 0.50.0 values of `foliage.leaf_size`, `foliage.density`, `branches.density` and `branches.sub_branch_count` (listed in `CHANGELOG.md`), the bottom row as the presets draw them. The grown trees are the same at every `twig_lead`; the fuller crowns are the preset values.*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)
