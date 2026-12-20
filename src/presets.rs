@@ -1621,15 +1621,17 @@ fn apple() -> TreeParams {
     }
 }
 
+// A standing dead tree of decay class 2 (`docs/research/dead-tree.md`): a leafless broad-leaved crown, stout limbs, fine
+// wood thin and a third of it missing, a trunk that keeps its girth. Domke et al. 2011, doi 10.1186/1750-0680-6-14.
 fn dead_tree() -> TreeParams {
     TreeParams {
         seed: 42,
         trunk: TrunkParams {
-            height: 5.0,
-            radius: 0.4,
+            height: 7.0,
+            radius: 0.5,
             radial_segments: 8,
             height_segments: 8,
-            taper: 0.35,
+            taper: 0.2,
             taper_curve: 0.5,
             flare: 1.2,
             randomness: 0.2,
@@ -1643,27 +1645,27 @@ fn dead_tree() -> TreeParams {
             twist: 40.0,
         },
         branches: BranchParams {
-            start: 0.2,
-            end: 0.7,
-            density: 0.8,
-            length: 0.4,
+            start: 0.22,
+            end: 0.95,
+            density: 3.8,
+            length: 0.6,
             angle: 50.0,
-            radius_ratio: 0.35,
+            radius_ratio: 0.5,
             taper: 0.6,
             phyllotaxis_angle: 137.5,
             randomness: 0.45,
-            up_attraction: 0.0,
+            up_attraction: 0.3,
             recursion: 2,
-            sub_branch_count: 2,
+            sub_branch_count: 3,
             sub_branch_scale: 0.5,
-            length_variation: 0.35,
+            length_variation: 0.5,
             sub_branch_position_bias: 0.3,
             apical_dominance: 0.3,
             flatness: 0.2,
             angle_curve: 0.0,
             crown_angle_variation: 0.0,
             twist: 25.0,
-            gravity_strength: 0.4,
+            gravity_strength: 0.7,
             stiffness: 0.35,
             break_chance: 0.35,
             crown_shape: CrownShape::Spherical,
@@ -2316,6 +2318,29 @@ mod tests {
         assert!(!dead.foliage.enabled);
         assert!(dead.branches.break_chance > 0.3);
         assert!(dead.trunk.twist > 30.0);
+    }
+
+    /// The dead tree was a post: over eight seeds 2 to 12 nodes, one or two primaries, width a third to a half of its height
+    /// (seed 7: two nodes). It is a bare crown now at every seed (D-101): a tree can be drawn from any seed of a forest.
+    #[test]
+    fn a_dead_tree_of_any_seed_has_a_bare_crown_not_a_post() {
+        use crate::skeleton::NodeKind;
+        for seed in 1..=8 {
+            let mut params = TreePreset::DeadTree.params();
+            params.seed = seed;
+            let tree = crate::pipeline::build_tree(&params, f32::INFINITY);
+            assert!(tree.foliage.indices.is_empty(), "seed {seed}: a dead tree has no leaves");
+            let primaries = tree.skeleton.nodes.iter().filter(|n| n.kind == NodeKind::Primary).count();
+            assert!(primaries >= 6, "seed {seed}: {primaries} primaries");
+            assert!(tree.skeleton.nodes.len() >= 30, "seed {seed}: {} nodes", tree.skeleton.nodes.len());
+            let (mut lo, mut hi) = (bevy::math::Vec3::splat(f32::MAX), bevy::math::Vec3::splat(f32::MIN));
+            for &p in &tree.trunk.positions {
+                lo = lo.min(p);
+                hi = hi.max(p);
+            }
+            let spread = (hi.x - lo.x).max(hi.z - lo.z) / (hi.y - lo.y);
+            assert!(spread >= 0.6, "seed {seed}: the wood is {spread:.2} as wide as it is tall");
+        }
     }
 
     #[test]
