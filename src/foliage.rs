@@ -2592,4 +2592,22 @@ mod tests {
             assert!(4 * young >= grown, "{}: {young} of its {grown} leaves at a fifth of its growth", preset.name());
         }
     }
+
+    #[test]
+    fn a_young_crown_of_forks_is_in_leaf_at_a_third_of_its_growth() {
+        // D-098 (docs/research/fork-lead.md): every limb of the baobab and the dragon tree forks and only the twigs on the
+        // halves bear a leaf, and a fork was born when its limb was grown: a bare bottle with stubs, a bare pole, until
+        // half the growth was gone (the baobab's first leaf at 6.0 of 10, the dragon tree's at 3.6). A fork is born on its
+        // limb's tip now (`twig_lead`), and at a third of its growth the tree carries a quarter of its grown leaves.
+        for preset in [TreePreset::Baobab, TreePreset::DragonTree] {
+            let params = preset.params();
+            let full = generate_skeleton(&params);
+            let leaves = |age: f32| {
+                collect_leaf_points(&full.aged(age, &params.growth), &params.foliage, &params.growth, &params.trunk, params.seed).len()
+            };
+            let grown = leaves(f32::INFINITY);
+            let young = leaves(params.growth.maturity_age / 3.0);
+            assert!(4 * young >= grown, "{}: {young} of its {grown} leaves at a third of its growth", preset.name());
+        }
+    }
 }

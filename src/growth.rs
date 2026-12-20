@@ -6,7 +6,7 @@
 //! birth coincides exactly with its parent reaching `attach_t`, and a primary
 //! at height `y` is born exactly when the trunk reaches `y`, unless the tree's
 //! [`GrowthParams::crown_lead`] gives the crown a head start on the trunk, or
-//! its [`GrowthParams::twig_lead`] gives a branch's twigs one on the branch.
+//! its [`GrowthParams::twig_lead`] gives a branch's twigs and the halves of its fork one on the branch.
 
 use bevy::math::Vec3;
 use bevy::reflect::Reflect;
@@ -58,14 +58,19 @@ pub struct GrowthParams {
     /// 1 a crown is there from the first moment. A mature tree is the same at every value, and a tree
     /// matures sooner the more lead it has ([`Skeleton::mature_at`]).
     pub crown_lead: f32,
-    /// How early a branch's twigs form on the growing branch, 0 to 1 ([`DEFAULT_TWIG_LEAD`] unless set): the
-    /// [`crown_lead`](Self::crown_lead) of a branch, for the sub-branches ([`NodeKind::Sub`]) it carries. A
-    /// twig stands at a fraction `u` of its parent ([`Node::attach_t`]). At 0 it is born when the parent has
+    /// How early a branch's twigs and forks form on the growing branch, 0 to 1 ([`DEFAULT_TWIG_LEAD`] unless
+    /// set): the [`crown_lead`](Self::crown_lead) of a branch, for the sub-branches ([`NodeKind::Sub`]) it
+    /// carries and for the two halves it divides into when it forks ([`NodeKind::Split`], `SplitParams`).
+    /// A twig stands at a fraction `u` of its parent ([`Node::attach_t`]). At 0 it is born when the parent has
     /// grown to `u` and stays there: a young branch is bare wood until it is as long as the twig's foot. At
     /// `lead` it is born when the parent has grown to `u * (1 - lead)`, sits at the parent's tip while the
     /// parent grows, and stays at `u` once the tip has passed it: a young branch has its twigs, and with them
     /// the leaves of a species that leafs only its twigs (`FoliagePlacement::TerminalBranches`), at its tip.
-    /// A mature tree is the same at every value.
+    /// The halves of a fork stand at the end of the branch they continue (`u` is 1): at 0 they are born when
+    /// that branch is grown, at `lead` when it has grown to `1 - lead` of its length, and the branch carries
+    /// them out on its tip as it lengthens, as a dichotomous shoot's apex divides while it grows
+    /// (`docs/research/fork-lead.md`), so a young tree whose limbs all fork has its crown, and its leaves, at
+    /// the ends of its limbs. A mature tree is the same at every value.
     pub twig_lead: f32,
 }
 
@@ -101,7 +106,8 @@ pub fn assign_birth_times(skeleton: &mut Skeleton, growth: &GrowthParams) {
                 parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.crown_lead),
                 branch_duration,
             ),
-            NodeKind::Split => (parent.birth + parent.duration, branch_duration),
+            // A fork stands at the end of its branch (`attach_t` 1), so the same lead as a twig's gives it the tip.
+            NodeKind::Split => (parent.birth + parent.duration * (1.0 - growth.twig_lead), branch_duration),
             NodeKind::Sub => (
                 parent.birth + parent.duration * skeleton.nodes[i].attach_t * (1.0 - growth.twig_lead),
                 parent.duration * growth.child_duration_scale,
@@ -519,6 +525,55 @@ mod tests {
                     }
                 }
                 assert_eq!(early > 0, lead > 0.0, "{preset:?} lead {lead}: {early} twigs were born early");
+            }
+        }
+    }
+
+    #[test]
+    fn a_twig_lead_brings_the_halves_of_a_fork_forward_and_nothing_else_of_the_full_tree() {
+        // D-098 (docs/research/fork-lead.md): a fork's halves were born when the branch they continue was grown, so
+        // the twigs on them, the only wood of the baobab and the dragon tree that bears a leaf, were born after it.
+        for preset in [TreePreset::Baobab, TreePreset::DragonTree] {
+            let plain = generate_skeleton(&twigged(preset, 0.0));
+            let leading = generate_skeleton(&twigged(preset, 0.8));
+            assert_eq!(plain.nodes.len(), leading.nodes.len());
+            let mut forks = 0;
+            for (a, b) in plain.nodes.iter().zip(&leading.nodes) {
+                assert_eq!((a.start, a.anchor, a.length, a.direction, a.duration), (b.start, b.anchor, b.length, b.direction, b.duration), "{preset:?}: the grown tree moved");
+                if a.kind != NodeKind::Split {
+                    continue;
+                }
+                forks += 1;
+                let (old, new) = (&plain.nodes[a.parent.expect("a fork has a branch") as usize], &leading.nodes[b.parent.expect("a fork has a branch") as usize]);
+                assert_eq!(a.birth, old.birth + old.duration, "{preset:?}: lead 0 is not the old model, a fork born at the end of its branch");
+                let expected = new.birth + new.duration * 0.2;
+                assert!((b.birth - expected).abs() < 1e-4, "{preset:?}: a fork is born at {} not {expected}", b.birth);
+                assert!(b.birth >= new.birth, "{preset:?}: a fork is born before the branch it continues");
+            }
+            assert!(forks > 0, "{preset:?} has no forks to lead");
+        }
+    }
+
+    #[test]
+    fn a_fork_born_before_its_branch_is_grown_stands_at_its_branchs_tip() {
+        for preset in [TreePreset::Baobab, TreePreset::DragonTree] {
+            for lead in [0.0, 0.5, 1.0] {
+                let params = twigged(preset, lead);
+                let full = generate_skeleton(&params);
+                let mut early = 0;
+                for step in 1..=48 {
+                    let age = step as f32 * 0.25;
+                    let aged = full.aged(age, &params.growth);
+                    for n in aged.nodes.iter().filter(|n| n.kind == NodeKind::Split) {
+                        let parent = &aged.nodes[n.parent.expect("a fork has a branch") as usize];
+                        if parent.progress < 1.0 - 1e-5 {
+                            early += 1;
+                            assert!(lead > 0.0, "{preset:?} age {age}: a fork is born before its branch is grown with no lead");
+                        }
+                        assert!(n.start.distance(parent.point_at(1.0)) < 1e-3, "{preset:?} lead {lead} age {age}: a fork is off its branch's tip");
+                    }
+                }
+                assert_eq!(early > 0, lead > 0.0, "{preset:?} lead {lead}: {early} forks were born early");
             }
         }
     }
