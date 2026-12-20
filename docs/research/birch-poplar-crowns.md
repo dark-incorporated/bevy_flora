@@ -86,27 +86,31 @@ reach furthest and scales them up to the crown's box).
 
 | field | base birch | birch | base poplar | poplar |
 |---|---|---|---|---|
-| `branches.start` | 0.4 | 0.25 | | |
-| `branches.density` | 6 | 8 | | |
+| `branches.start` | 0.4 | 0.22 | | |
 | `branches.length` | 0.35 | 0.45 | | |
 | `branches.sub_branch_count` | 4 | 5 | | |
 | `branches.radius_ratio` | 0.2 | 0.3 | | |
 | `branches.gravity_strength` | 0.1 | 0.3 | | |
 | `branches.stiffness` | 0.7 | 0.5 | | |
-| `foliage.leaf_size` | 0.3 | 0.36 | 0.29 | 0.42 |
+| `foliage.leaf_size` | 0.3 | 0.42 | 0.29 | 0.46 |
 | `foliage.density` | 4 | 3 | 10 | 7 |
 | `trunk.leader_length` | | | 0.12 | 0.05 |
 | `branches.end` | | | 0.95 | 0.97 |
 
-The values were chosen by sweeps of the probe against the targets below and looked at in renders (`inspect` at 20 m and 12 m) before they were
-set; the numbers are in the log.
+The values were chosen by sweeps of the probe against the targets below and looked at in renders (`inspect` at 20 m, 12 m and 7 m) before they were
+set. Leaf size is the lever that costs nothing (a crossed-plane leaf is the same triangles at any size), so the birch's and the poplar's fill is
+bought with size first and with count second; the poplar's count falls. The birch's first set had `branches.density` 8 (fill 0.56, but 196 nodes
+and 17 300 wood triangles, twice the base's): density 6 with five twigs a primary and a bigger leaf gives 0.53 at 145 nodes. The poplar was
+tried at leaf sizes 0.42, 0.46 and 0.50 at the same count: 0.42 left bare stem between clumps at 9 m, 0.50 read as ivy at 9 m (against the
+EDIS sheet's "Texture: fine"), 0.46 is the middle. `branches.density` for the birch and the poplar's `branches.start` are not touched.
 
 ## Validation targets
 
 Set before the preset values were written, on seeds 1 to 4 (a crown that reads as the species, not a figure fitted to the sweep):
 
 1. **Birch fill** at least 0.50 from the front and the side (0.42 now; the maple 0.54, the oak 0.445: a light crown, not an empty one); the
-   lowest leaf at most 38% of the tree's height (47% now); width over height 0.45 to 0.65 (0.42 now).
+   lowest leaf at most 38% of the tree's height (47% now); width over height 0.45 to 0.65 (0.42 now; the fact sheet's spread of 15 to 25 ft
+   over a height of 40 to 50 ft is 0.30 to 0.63, "Crown density: open").
 2. **Poplar fill** at least 0.55 from the front and the side (0.43 now); width over height 0.17 to 0.25 (0.19 now; the protected test's 0.3 is
    the ceiling); the largest gap between leaf vertices at most 2% of the height (6.2% now: the top tuft joins the crown).
 3. **Cost**: birch foliage triangles at most 13 000 (the oak's is 14 064; 6 648 now); poplar at most the base's 25 664 (it falls: the leaf is
@@ -122,24 +126,52 @@ Set before the preset values were written, on seeds 1 to 4 (a crown that reads a
 ## Deviations
 
 - The target fills (0.50 and 0.55), the birch's lowest-leaf share (38%) and its width over height (0.45 to 0.65) are design defaults set from the
-  probe and the contact sheet, not measured botanical numbers: the corpus gives the poplar's spread over height (0.17 to 0.30) and the birch's field
-  crown base (0.5 m on a 5 to 8 m tree, a young open-grown stand), and no source gives a crown transparency to hold a card-leaf tree to. The
+  probe and the contact sheet, not measured botanical numbers: the corpus gives the poplar's spread over height (0.17 to 0.30), the garden birch's
+  (0.30 to 0.63, EDIS ST-097) and the birch's field crown base (0.5 m on a 5 to 8 m tree, a young open-grown stand), and no source gives a crown
+  transparency to hold a card-leaf tree to. The base birch's width over height (0.42) was already inside the fact sheet's range; what the pass
+  changed is the crown's mass and base, not its width, and the shipped 0.59 is near the range's top. The
   probe's fill counts the sky between cards, as a photograph's silhouette does, but a card stands for several real leaves: the fill is a look, not
   a physical measurement.
 - The preset values of the birch and the poplar change (the look decision above). The birch's skeleton changes with them (more primaries, more
   twigs, lower); the poplar's changes only in its leader and its topmost whorl.
+- A leaf of 0.42 to 0.46 m is a stylised leaf (a real birch's is 4 to 7 cm and the poplar's 5 to 10 cm): the same scale-up the oak's 0.33 m is,
+  chosen because size is the one thing that costs no triangle; the EDIS "Texture: fine" is not met at 7 m, where single cards read.
 - Not done: a pendulous birch twig (a branchlet that hangs from its first node) needs a droop that is a branch parameter of its own and a
   generator change; the existing `gravity_strength` and `stiffness` bend the tips as far as the generator allows. Not done either: the oak's
   crown (sparse; the sheet's reading is that it is an oak), the cherry's and the apple's.
 
+## Results (iteration 28)
+
+Seeds 1 to 4, the probe, base `51f71a3` against the preset values above (the gallery's seed 42 in brackets where it is a count):
+
+| | base birch | birch | base poplar | poplar |
+|---|---|---|---|---|
+| crown fill, front and side | 0.422, 0.415 | **0.534, 0.518** | 0.428, 0.420 | **0.656, 0.646** |
+| lowest leaf, share of the height | 47% | **34.8%** | 15% | 15.4% |
+| width over height | 0.42 | 0.59 | 0.19 | 0.22 |
+| largest gap between leaf vertices | 2.6% | 0.9% | 6.2% | **0.4%** |
+| foliage triangles | 6 648 (5 888) | 7 840 (6 752) | 25 664 (25 728) | **18 144 (18 176)** |
+| wood triangles (seed 42) | 8 520 | 12 384 | 13 842 | 14 400 |
+| `build_tree`, min of 8 rounds | 0.56 ms | 0.78 ms | 1.15 ms | 0.88 ms |
+
+Every target above holds: the birch's fill and lowest leaf, its width over height (inside the fact sheet's 0.30 to 0.63), the poplar's fill, gap,
+width over height and triangle count; the build of the birch is 0.78 ms (the target 2 ms) and the poplar's is 23% quicker; an oak beside them in
+the same timing loop moved 2.4% and the redwood 1.2% (the noise). Nothing else moved: 45 of 558 gallery pictures changed (26 birch and 19 poplar
+scenarios), 513 identical below the caption. The protected tests pass unchanged (435 of 435), and a test of the new look at seeds 1 to 4 and the
+preset's own seed is in `presets.rs`.
+
+The trade that the fill cost: the birch's wood is 45% more triangles (its twigs, 132 nodes against 88 at seed 42) and the whole tree 33%
+(19 136 against 14 408; the oak's 22 632), so 300 separate birches draw 36% slower (`forest --mode naive`: 13.3 -> 18.1 ms, median of six
+medians) while a pool of 10 000 stays within the host's spread; the poplar draws 21% quicker (300 separate: 32.7 -> 25.7 ms).
+
 ## Pending index
 
-- The SpeedTree Modeler 9 "Level of detail" page was captured to the `web` store this pass (`0cd3ba8d96c9e5ea0a81d91d6fc325e7`) and was still being
-  converted when this note was written; its quotes are from the page as fetched, and are re-checked with `cite` before release.
-- *Betula pendula*: European Birch, UF/IFAS EDIS ST-097 (Gilman and Watson, doi 10.32473/edis-st097-1993) was acquired this pass and was queued
-  for conversion: it gives the garden birch's crown shape, density and spread, which would set the birch's width over height with a source
-  instead of a design default. The Hynynen et al. 2010 review, "Silviculture of birch ... in northern Europe" (doi 10.1093/forestry/cpp035), is not
-  open access and could not be fetched.
+- The SpeedTree Modeler 9 "Level of detail" page (`web` store, `0cd3ba8d96c9e5ea0a81d91d6fc325e7`) is converted and `cite` finds its sentence
+  "key to maintaining the silhouette and keeping the" "fullness" of the tree exactly (line 40).
+- *Betula pendula*: European Birch, UF/IFAS EDIS ST-097 (Gilman and Watson, doi 10.32473/edis-st097-1993) was converted after the note's first
+  draft and is cited: "Crown shape: oval, pyramidal, weeping", "Crown density: open", "Texture: fine", "Spread: 15 to 25 feet", "Height: 40 to 50
+  feet", "Trunk/bark/branches: branches droop; very showy" (each located by `cite`). The Hynynen et al. 2010 review, "Silviculture of birch ... in
+  northern Europe" (doi 10.1093/forestry/cpp035), is not open access and could not be fetched.
 - No source in the corpus gives leaf area index or crown transparency by species for a card-leaf tree to be held to (see Deviations).
 
 ## What great looks like

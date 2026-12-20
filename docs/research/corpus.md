@@ -332,5 +332,7 @@ that measure stomatal conductance, biomass and leaf area, none with a shape a me
 - `10.1093_aob_mcg052`: Kull, Tulva and Vapaavuori 2003, "Influence of elevated CO2 and O3 on *Betula pendula* Roth crown structure" (*Annals of
   Botany* 91; shoot ramification and dimorphism, lowest living branches of 5 to 8 m field birches 0.5 m from the ground; acquired 2026-12-20).
 - `0cd3ba8d96c9e5ea0a81d91d6fc325e7` (`web`): the SpeedTree Modeler 9 manual, "Level of detail"
-  (<https://docs9.speedtree.com/modeler/doku.php?id=kcgameslod>; leaves that stay grow "to maintain the silhouette", "fullness"), captured 2026-12-20.
-- Queued, not yet converted: `10.32473_edis-st097-1993`, Gilman and Watson, *Betula pendula*: European Birch (EDIS ST-097).
+  (<https://docs9.speedtree.com/modeler/doku.php?id=kcgameslod>; "key to maintaining the silhouette and keeping the" fullness of the tree), captured 2026-12-20,
+  converted and cited the same pass.
+- `10.32473_edis-st097-1993`: Gilman and Watson, *Betula pendula*: European Birch (UF/IFAS EDIS ST-097; crown shape "oval, pyramidal, weeping", crown
+  density "open", spread 15 to 25 feet over a height of 40 to 50 feet, "branches droop"; acquired 2026-12-20, converted and cited the same pass).
