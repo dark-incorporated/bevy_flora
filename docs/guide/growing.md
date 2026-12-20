@@ -111,6 +111,23 @@ assert!(leaf_vertices_at_age_1_5(&oak) > 0); // a tuft at the top of the stem
 assert_eq!(leaf_vertices_at_age_1_5(&waiting), 0); // bare spikes
 ```
 
+## A young branch's twigs: `twig_lead`
+
+A tree that leafs only its twigs (`FoliagePlacement::TerminalBranches` and `TipClusters`: the birch, poplar, redwood, cypress, bonsai, baobab and dragon tree) has a leaf only where a twig is, and a twig stands at a fraction `u` of its branch, near the end, and was born when the branch had grown to `u`: no branch leafed until it was nearly grown, and a young tree was a pole with a few specks (the first leaf of a ten-year birch at year 1.6, a dragon tree's at 6.4). `GrowthParams::twig_lead` (0 to 1) is the lead the trunk's branches have on the trunk (`crown_lead`, above), one level down: a twig is born when its branch has grown to `u * (1 - twig_lead)`, sits at the branch's tip while the branch is shorter than `u` and stays at `u` once the tip has passed it, so every young limb ends in a leafy tuft, which is how a shoot grows (Roggy et al. 2005, stage 1: "simple leaves on the last nodes"; sylleptic shoots, "developed immediately without bud resting period"). A grown tree is the same at every value, and so is its mesh, and 0 is the old model, the default.
+
+```rust
+use bevy_flora::{TreeParams, TreePreset, build_tree};
+
+let birch = TreePreset::Birch.params(); // twig_lead 0.6
+let mut waiting = birch.clone();
+waiting.growth.twig_lead = 0.0; // a twig waits until its branch reaches the place it stands at
+let leaf_vertices_at_age_1_5 = |params: &TreeParams| build_tree(params, 1.5).foliage.positions.len();
+assert!(leaf_vertices_at_age_1_5(&birch) > 0); // a tuft on a limb
+assert_eq!(leaf_vertices_at_age_1_5(&waiting), 0); // a pole
+```
+
+The seven presets that leaf only their twigs set 0.6 (`TERMINAL_TWIG_LEAD`; at 1 the tree is nearly its grown self by year 4 of 10, at 0.35 it hardly differs from none); every other preset takes 0, because their leaves are on every branch and `crown_lead` already brings them. A twig born earlier makes a tree mature sooner (`Skeleton::mature_at` falls) as the crown lead does. `inspect --mode tree --age 3 --set growth.twig_lead=0.4` shows any value, and the [gallery](../gallery.md)'s `twigold_*` scenarios show the old model beside `age_*`.
+
 ## Growing many trees: `GpuGrowth`
 
 A growing tree normally rebuilds both meshes every frame, 0.1 to 0.4 ms of CPU per tree. Add `GpuGrowth` and the tree is built once, at maturity, and grown in the vertex shader: each frame the plugin ages the skeleton and writes a few kilobytes of per-node state, and nothing else is uploaded.
