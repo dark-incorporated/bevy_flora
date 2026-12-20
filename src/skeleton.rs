@@ -83,6 +83,12 @@ pub struct Node {
 pub struct Skeleton {
     /// All nodes; index 0 is the trunk.
     pub nodes: Vec<Node>,
+    /// The trunk's shape and the tree's seed: what the trunk's axis and radius are at any height
+    /// ([`trunk_wobble`], [`trunk_radius_at`]), so [`Skeleton::aged`] can carry a branch up a trunk
+    /// that is still growing ([`GrowthParams::crown_lead`](crate::GrowthParams::crown_lead)).
+    pub(crate) trunk: TrunkParams,
+    /// See `trunk`.
+    pub(crate) seed: i32,
 }
 
 impl Skeleton {
@@ -375,6 +381,8 @@ pub(crate) fn grow_skeleton(params: &TreeParams) -> Skeleton {
     let trunk = &params.trunk;
 
     let mut skeleton = Skeleton {
+        trunk: trunk.clone(),
+        seed: params.seed,
         nodes: vec![Node {
             id: 0,
             kind: NodeKind::Trunk,
