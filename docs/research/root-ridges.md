@@ -75,7 +75,7 @@ The same ridge, sampled enough to draw it:
 1. **Sides.** A trunk with root ridges has a whole number of sides per ridge, at least `ROOT_LOBE_SAMPLES` (8): `sides = count * max(ceil(radial_segments /
    count), ROOT_LOBE_SAMPLES)`. The author's `radial_segments` is still the floor (a smooth 64-sided trunk with 5 ridges has 65 sides: 13 a ridge),
    and the lobes are now periodic over the ring, so every ridge is the same shape. The oak goes from 8 sides to 40, the baobab from 12 to 48.
-2. **Rings.** The flare's own height gets `ROOT_RINGS` rings (the author's `height_segments` below 4 gives fewer; never fewer than 2 levels), spaced
+2. **Rings.** The flare's own height gets up to `ROOT_RINGS_MAX` rings above the ground (the author's `height_segments` below 4 gives fewer; never fewer than `ROOT_RINGS_MIN`), spaced
    closer near the ground (`(j / n) ^ ROOT_RING_SPACING` of the flare's height) where the profile bends, and the trunk's evenly spaced rings take
    over above the flare. Ring 0 is the ground and the last ring is the top of the trunk, as before.
 3. **Profile.** `blend(y) = (1 - y / root_height) ^ ROOT_PROFILE_EXPONENT` (concave) instead of linear: the zone of rapid taper.
@@ -91,10 +91,10 @@ New named constants in `src/mesh/trunk.rs` (no new `TreeParams` field: the three
 | constant | value | what it is |
 |---|---|---|
 | `ROOT_LOBE_SAMPLES` | 8 | vertices round the trunk per ridge, at least (the straight-edge error is 7.7% of the ridge's height at worst) |
-| `ROOT_RINGS_MAX` / `ROOT_RINGS_MIN` | 4 / 2 | rings above the ground in the flare, between the trunk's `height_segments` and these |
+| `ROOT_RINGS_MAX` / `ROOT_RINGS_MIN` | 4 / 2 | rings above the ground in the flare: the trunk's `height_segments`, kept between these |
 | `ROOT_RING_SPACING` | 1.6 | ring `j` of `n` sits at `(j / n)^1.6` of the flare's height |
 | `ROOT_PROFILE_EXPONENT` | 2 | the ridge's height falls as `(1 - y / h)^2` |
-| `MIN_FLARE_HEIGHT_SHARE` | 0.001 | a flare shorter than this share of the trunk is not drawn (it was a flange one ring thick) |
+| `MIN_ROOT_FLARE_HEIGHT_SHARE` (`params.rs`) | 0.001 | a flare shorter than this share of the trunk is not drawn (it was a flange one ring thick) |
 
 The values are design defaults, set from the pictures (`## Deviations`).
 
@@ -126,6 +126,38 @@ Set before building, measured by a probe over the real mesh (`trunk_mesh`, `buil
   radius too). A caller that sets root ridges and wants a low-poly trunk sets `root_flare_count` to 0.
 - `height_segments` is no longer the exact number of rings of a flared trunk, for the same reason.
 - The linear fall-off becomes a squared one; a design default that follows "the zone of rapid taper", set from the pictures.
+- **Found while building it, not planned:** the ring's seam vertex (the last of a ring, the first again) was computed at an angle of a full turn, whose
+  sine and cosine in `f32` are not a turn of nothing's, so a ring's two seam vertices sat a few ten-millionths of a metre apart. Wood welded at
+  0.1 mm, as `mesh::cut`'s tests weld it, then split a cut point at the seam by rounding when it fell on a boundary: with the oak at 40 sides the
+  existing test `a_notch_takes_its_wedge_out_of_the_trunk_and_closes_it` counted 3 open edges more than the wood had (the edges were the same
+  point twice). The cure is in `emit_ring` and `emit_cap` (`seam_free_angle`: the seam vertex takes the first vertex's angle), not in the test.
+  It moves every tree's seam by the rounding (85 gallery pictures of presets without ridges differ by one level in at most 52 pixels).
+- The baobab's `trunk.termination` goes from `FlatCap` to `LeaderBranch` (D-100): once its foot read as roots, its trunk top, a flat disc between the
+  limbs in the top view, was what a technical artist saw next. A preset value, an assumed owner decision (`qa/visual_findings.md`); its leader is
+  the preset's own `leader_length` 0.05 and `leader_taper` 0.2, so a stub 0.3 m long over the limbs.
+
+## Results
+
+Measured in iteration 26 against the build of 0.51.0 (`15a0af2`), on an Apple M5, under load 5 to 9 from other sessions:
+
+1. **Ridges resolved.** The tests `a_flared_trunk_has_whole_ridges_of_at_least_eight_sides` (every preset with ridges: a whole number of sides a ridge,
+   at least 8, and a mesh of that many sides) and `the_outline_of_a_ridge_follows_the_profile_between_the_vertices` (the baobab's ring 0 against the
+   analytic profile at 16 points a ridge, within 8%) pass. The base has 12 sides for the baobab's 6 ridges; its code has none of the helpers the tests call, so they were not run on it.
+2. **A concave ridge.** `a_ridge_runs_out_low_and_long` passes: 5 crest rings in the baobab's flare, the first slope no steeper than 25 degrees, slopes rising
+   up the flare, the crest at the ground's offset and 0 at the flare's top (the base: one segment, 35 degrees).
+3. **Closed wood, no flags.** 431 tests pass (425 and the six added; no existing test changed), flags `-` in all 552 gallery rows, no `ERROR` or
+   `panicked`; the existing notch, felling, bucking and levels-of-detail tests pass on the new meshes.
+4. **Growth is consistent.** The CI seven, CPU against `--gpu`: mean of means 0.220 of 255 (the base 0.222), worst 0.768 `age_willow_6` (the same); the
+   GPU tests (`grown_wood_matches_the_cpu_meshers`, `grown_wood_matches_at_every_age`) pass on the new rings.
+5. **Cost.** A grown tree's wood is 1.5% to 16% more triangles (oak +9.3%, redwood +9.7%, baobab +3.8%, willow +1.5%), a whole tree 0.8% to 6.7%.
+   `build_tree` of the eleven flared presets grown, summed, 20.9 -> 21.6 ms (+3.5%; minimum of 8 x 15 builds each, alternating binaries), the unflared ones, which
+   did not change, 6.9 -> 7.0 (+2.0%), so +3.5% is inside that machine's noise. The forest bench (three rounds alternating, 300 frames, medians of medians, cpu ms in
+   brackets): pooled oak 10 000 trees 9.09 -> 8.32 ms (28.4 -> 26.0), pooled baobab 2 000 7.7 -> 7.1 (21.8 -> 20.0), 300 separate oaks 16.1 -> 16.6 ms (22.1 -> 22.1),
+   300 separate baobabs 30.6 -> 31.2 (24.4 -> 24.8), `gpu-live` oak 1 000 366.6 -> 375.6 (487 -> 490): none over +3.4% on the median or +1.6% on cpu ms (the pooled runs are
+   faster by the load's noise: the base's own three medians span 5.2 to 9.5 ms).
+6. **Reads as a root flare.** `docs/media/root-ridges.jpg`, and the verdict in `docs/loop-log.md`: the oak, redwood, dead tree and the other flared presets are GREAT (soft
+   ridges into a round trunk); the baobab's foot is NOT YET against "no plate that ends in a point at the grass": the flat star is gone and its ridges are concave runs, but its six
+   ridges still run out 1.7 m past the base into tapered tongues (D-106, a look decision left open: spread/height 0.7/0.2, 0.5/0.25 and 0.4/0.3 read alike at 22 m).
 
 ## Pending index
 
