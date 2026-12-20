@@ -534,18 +534,18 @@ fn birch() -> TreeParams {
             twist: 5.0,
         },
         branches: BranchParams {
-            start: 0.4,
+            start: 0.22,
             end: 0.95,
             density: 6.0,
-            length: 0.35,
+            length: 0.45,
             angle: 40.0,
-            radius_ratio: 0.2,
+            radius_ratio: 0.3,
             taper: 0.75,
             phyllotaxis_angle: 137.5,
             randomness: 0.2,
             up_attraction: 0.3,
             recursion: 1,
-            sub_branch_count: 4,
+            sub_branch_count: 5,
             sub_branch_scale: 0.5,
             length_variation: 0.15,
             sub_branch_position_bias: 0.1,
@@ -554,8 +554,8 @@ fn birch() -> TreeParams {
             angle_curve: 0.2,
             crown_angle_variation: 0.1,
             twist: 8.0,
-            gravity_strength: 0.1,
-            stiffness: 0.7,
+            gravity_strength: 0.3,
+            stiffness: 0.5,
             break_chance: 0.1,
             crown_shape: CrownShape::TaperedCylindrical,
             crown_influence: 0.7,
@@ -580,9 +580,9 @@ fn birch() -> TreeParams {
             style: LeafStyle::CrossedPlanes,
             placement: FoliagePlacement::TerminalBranches,
             orientation: LeafOrientation::RandomUpward,
-            density: 4.0,
+            density: 3.0,
             cluster_size: 4,
-            leaf_size: 0.3,
+            leaf_size: 0.42,
             leaf_size_variation: 0.15,
             radius_threshold: 0.12,
             height_falloff: 0.35,
@@ -1098,14 +1098,14 @@ fn poplar() -> TreeParams {
             root_flare_spread: 0.0,
             root_flare_height: 0.15,
             termination: TrunkTermination::LeaderBranch,
-            leader_length: 0.12,
+            leader_length: 0.05,
             leader_taper: 0.05,
             leader_has_branches: true,
             twist: 0.0,
         },
         branches: BranchParams {
             start: 0.12,
-            end: 0.95,
+            end: 0.97,
             density: 2.5,
             length: 0.35,
             angle: 25.0,
@@ -1150,9 +1150,9 @@ fn poplar() -> TreeParams {
             style: LeafStyle::CrossedPlanes,
             placement: FoliagePlacement::TerminalBranches,
             orientation: LeafOrientation::RandomUpward,
-            density: 10.0,
+            density: 7.0,
             cluster_size: 4,
-            leaf_size: 0.29,
+            leaf_size: 0.42,
             leaf_size_variation: 0.12,
             radius_threshold: 0.15,
             height_falloff: 0.3,
@@ -2381,6 +2381,37 @@ mod tests {
             assert!(front >= fill && side >= fill, "{preset:?}: crown fill {front:.2} from the front and {side:.2} from the side, want {fill}");
             let drawn = tree.foliage.indices.len() / 3;
             assert!(drawn <= triangles, "{preset:?}: {drawn} foliage triangles, ceiling {triangles}");
+        }
+    }
+
+    /// The birch's crown began at 47% of its height and was a tuft of leaves on wires; the poplar's was a column of separate clumps with a
+    /// bare stem under a detached top tuft (D-103). Per seed, so a forest of them reads the same: the crown fills (the front and side
+    /// fill the probe measures, 0.42 and 0.43 before), the birch's lowest leaf is in the lower 40% of the tree (44% to 50% before) and the
+    /// poplar has no gap in its leaves wider than 2% of its height (6% before), at fewer triangles than the poplar had.
+    #[test]
+    fn a_birch_and_a_poplar_have_a_crown_to_the_species_at_every_seed() {
+        use bevy::math::Vec3;
+        for (preset, fill) in [(TreePreset::Birch, 0.45), (TreePreset::Poplar, 0.52)] {
+            for seed in [1, 2, 3, 4, preset.params().seed] {
+                let mut params = preset.params();
+                params.seed = seed;
+                let tree = crate::pipeline::build_tree(&params, f32::INFINITY);
+                let (front, side) = (crown_fill(&tree.foliage, false), crown_fill(&tree.foliage, true));
+                assert!(front >= fill && side >= fill, "{preset:?} seed {seed}: crown fill {front:.2} from the front and {side:.2} from the side, want {fill}");
+                let (lo, hi) = tree.trunk.positions.iter().chain(&tree.foliage.positions).fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+                let height = hi.y - lo.y;
+                let mut leaf_heights: Vec<f32> = tree.foliage.positions.iter().map(|p| p.y).collect();
+                leaf_heights.sort_by(f32::total_cmp);
+                let lowest = (leaf_heights[0] - lo.y) / height;
+                let widest_gap = leaf_heights.windows(2).map(|pair| pair[1] - pair[0]).fold(0.0, f32::max) / height;
+                match preset {
+                    TreePreset::Birch => assert!(lowest <= 0.40, "birch seed {seed}: its lowest leaf is at {:.0}% of its height", lowest * 100.0),
+                    _ => {
+                        assert!(widest_gap <= 0.02, "poplar seed {seed}: a gap of {:.1}% of its height in its leaves", widest_gap * 100.0);
+                        assert!(tree.foliage.indices.len() / 3 <= 22_000, "poplar seed {seed}: {} foliage triangles (25 700 before)", tree.foliage.indices.len() / 3);
+                    }
+                }
+            }
         }
     }
 
