@@ -2290,11 +2290,11 @@ set out to do** (the bare crown stage of the broadleaf presets, mature trees bit
 recorded as costs.
 
 **Commits** (`loop/iter-21`): `790b9ac` and `116f207` the research (corpus section, then the note; on their own, first), `e7da8d8` the implementation (the default, the spruce, the maple example files, `TERMINAL_LEAF_SPAN` and
-`wood_span`, two tests, one gallery scenario), `9c5f7fc` the docs (CHANGELOG, the growing guide, `docs/gallery.md` and its picture, D-086, D-087 and D-088, the note's deviations), then this entry. Sibling repositories: none touched.
+`wood_span`, two tests, one gallery scenario), `9c5f7fc` the docs (CHANGELOG, the growing guide, `docs/gallery.md` and its picture, D-086, D-087 and D-088, the note's deviations), `d119e6b` this entry, merge `c1bb0d2`, and `f52abfa` `release: v0.50.0` (the tag `v0.50.0` is on it); a last commit adds the release paragraph below. Sibling repositories: none touched.
 
 **Assumed decisions** (owner may override; in the commit bodies, D-086 and the CHANGELOG): a leaf is born with its branch and grows with it, **default 0.0** (not the 0.25 the proposal named nor the spruce's 0.15: one rule without a number,
 and the pictures at 0.15 and 0 differ little); the old look is `leaf_threshold: 0.5` (the `extreme_halfleaves_3` scenario and the guide show it); a `.tree.ron` or `.tree.yaml` that lists the field keeps its value, one that omits it reads 0;
-the spruce takes the default, the palm keeps 0.1; `docs/media/leaf-on-a-young-shoot.jpg` is the picture. **Not a breaking change** (a default value, no new field); the next release is still 0.50.0 for `crown_lead`.
+the spruce takes the default, the palm keeps 0.1; `docs/media/leaf-on-a-young-shoot.jpg` is the picture. **Not a breaking change** (a default value, no new field); it rode in 0.50.0, which is breaking for `crown_lead` (below).
 
 ### Ranked backlog after iteration 21
 
@@ -2308,5 +2308,38 @@ the spruce takes the default, the palm keeps 0.1; `docs/media/leaf-on-a-young-sh
    (`GpuGrowth` does not pay it).
 6. **Small, only if a consumer asks:** a `TreeShape` / `TreeLog` method that takes a `Transform` (Sanctuary's `forest.rs` writes world-space capsules for a lying trunk by hand); a glide with no per-tree cost.
 
-**For Sanctuary and the editor.** The editor and Sanctuary take the change by a version bump (0.50.0 once published): young trees are in leaf, their `TreeShape` crown boxes follow the leaves, and a tree file that lists
+**For Sanctuary and the editor.** The editor and Sanctuary take the change by a version bump (0.50.0, published: https://crates.io/crates/bevy_flora/0.50.0): young trees are in leaf, their `TreeShape` crown boxes follow the leaves, and a tree file that lists
 `leaf_threshold` keeps its value. A consumer that wants the old timing sets `growth.leaf_threshold` to 0.5. No sibling repository under `~/dark-incorporated` was touched.
+
+**Release and clean-up (iteration 21).** **Released v0.50.0**: https://crates.io/crates/bevy_flora/0.50.0 (`cargo info bevy_flora@0.50.0` from outside the checkout resolves it from the registry; the crates.io API reads `yanked: false`,
+created 2026-12-20T03:45Z = 21:45 CST). The last tag, v0.49.0, was cut at 14:54:58 CST, so the six-hour minimum was met at 20:55; the release started at 21:13 from the pushed `main` `c1bb0d2`, whose merged-tree gate was green
+(all ten steps rc=0 in 9 min warm: `nextest` 416 passed, 40 doctests, `clippy -D warnings`, `cargo doc -D warnings`, both example builds, `cargo package --locked`; `main` pushed `3152699..c1bb0d2`). `cargo semver-checks
+check-release` 0.51.0: 200 of 202 checks pass, **2 major fail** (`constructible_struct_adds_field`: `GrowthParams.crown_lead`; `constructible_struct_adds_private_field`: `Skeleton.trunk` and `Skeleton.seed`), so a pre-1.0 MINOR
+bump, **0.50.0**. The release commit `f52abfa`: `CHANGELOG.md` (`[Unreleased]` moved to `## [0.50.0] - 2026-12-19`, its compare link, a note that the clips are re-recorded and that `cargo semver-checks` reports the two
+breaks), `Cargo.toml` and `Cargo.lock`, the README's compatibility row, `docs/guide/getting-started.md`'s install snippet, `docs/media/README.md` (all eleven rows dated 2026-12-19, 0.50.0; growth 5.2 MB, grove 7.3 MB) and the two
+changed clips. **The clips: all eleven re-recorded** with `AGENTS.md`'s two shell blocks (the frames block with `--all-features` added to `cargo run --release` so the cache of the gate's builds is reused; 503 s of frames, 46 s
+of encoding, 34 WARN lines, no `ERROR`): `growth.gif` (480x360, 24 fps, 192 frames, 5.2 MB) and `grove.gif` (560x315, 20 fps, 160 frames, 7.3 MB; was 6.9 MB) changed and I looked at five frames of each (a maple sapling at
+year 0, a leafy tuft at the top of its stem at 0.5 s, a leafy crown at 2 s; the grove's seedlings in leaf from the first year); `seasons`, `shake`, `fell`, `fire`, `push`, `chop`, `harvest`, `playground` and
+`isometric` are **byte for byte identical** to the committed files (`cmp`), with the sizes, frame rates and frame counts `AGENTS.md` lists (`ffprobe`). Release checks on the bumped tree: `clippy` 2 min 8 s, `nextest` 416 passed
+(6 min 23 s, a rebuild of everything for the new version), doctests 40, `doc` 17 s, `cargo build --examples` 2 min 35 s, `cargo publish --dry-run --allow-dirty` 1 min 49 s, all rc=0; then `cargo publish` on the clean
+tree, the tag `v0.50.0`, `main` and the tag pushed (`c1bb0d2..f52abfa`), `gh release create v0.50.0`. The README's quoted frame times are **not** re-measured: the forest bench above cannot be read on this host
+today and the mature trees the numbers describe are identical, so they stay as 0.49.0 had them; a pass on a quiet host should re-measure them before the next release quotes a change. **Removed, mine:** `/tmp/f21` (3.2 GB:
+the base and change binaries, five galleries, the parity runs, sheets, the bench logs, the gate logs, the clip and bench scripts) and the repository's `target/` (1.9 GB, created by this pass's capture run at 21:16 and holding
+only `target/capture`), `package/bevy_flora-0.49.0` with its `.crate` and `package/bevy_flora-0.50.0` in the cargo target (this pass's `cargo package` and `publish` output). The scratch examples `zz_probe.rs` and `zz_time.rs`
+were never committed and are removed. Kept: `/Volumes/rust_bucket/cargo-target` (the warm `debug`, `release` and `doc` builds) and the local and remote branch `loop/iter-21`. The internal disk read 91% (46 GB free) at the
+start, 38 GB free (92%) before the clean-up and **43 GB free (91%) after** (the pass's 5.1 GB of scratch; the rest is other sessions' growth). **Leftovers of earlier passes, listed and not touched:** the worktree
+`/Users/ladvien/.local/state/dark-inc-docs/20261122T0456Z/wt/bevy_flora` (branch `docs/regenerate-20261122T0456Z`, `42ec6a4`, still **47 uncommitted changes**: not a removal candidate),
+`/Users/ladvien/.local/state/dark-inc-docs/check-20261122T0009Z` (a directory), `/Volumes/rust_bucket/cargo-target/package/bevy_flora-0.47.0.crate` (4.3 MB) and `package/tmp-crate` (cargo's scratch), the branch
+`wiggum/parked-pass-9-20261102-054127` (stale) and the branches `loop/iter-4` to `-21` (not deleted).
+
+**Environment, for the next pass (iteration 21).** `CARGO_TARGET_DIR=/Volumes/rust_bucket/cargo-target`, Apple M5 (Metal), 10 cores, shared with other sessions: a speech-model job pinned one core at 98% for the whole pass and
+other sessions' builds took the 1-minute load average to 26 at the worst, which is what made the forest bench unreadable. Time by activity (wall clock about 18:20 to 21:47, 3 h 27 min; `~` inferred from file and log times):
+orient, the base's release example build, the baseline gallery and the triage ~10 min; three prototype contact sheets (leaf thresholds and the preset sweep) ~8 min; the research note ~10 min; implementation, the first
+`nextest` build and run ~6 min; the crown-box defect (a protected test failing, its cause, the fix, a mutation check) ~12 min; the change's release example build 1 min 21 s; the gallery before and after, its determinism run,
+`--gpu` and the CI seven ~20 min; reading the pictures and the GPU parity ~25 min; the build-cost probe, the first-leaf table and the guide snippet compiled by hand ~8 min; docs, the picture and the commits ~15 min;
+**the forest bench ~70 min of wall clock over three attempts, none of it usable (the dominant waste)**: the first with a wrong `gpu-live` size (killed), the second 31 min at load 15 to 26, the third 30 min at load 4 to 9;
+**gates: 10 min on the branch tree (warm), 9 min on the merged tree, 14 min of release checks on the bumped tree** (a new version recompiles the whole crate: 2 min 8 s for `clippy`, 6 min 23 s for `nextest`, 2 min 35 s for
+the examples), 2 min 22 s for `semver-checks`; **the release's clips 9 min** (frames 8 min 23 s, encoding 46 s); publish, tag and push under 1 min; reverted or wasted ~12 min (two scratch examples, the first bench). A bash
+call is cut at 300 s here unless given a `timeout` or run in the background: every cargo step longer than that must be a background script, as the gate and the release check were. `cargo update -p bevy_flora --offline`
+refreshes `Cargo.lock` after a version bump and takes 47 s of compiling nothing.
+
