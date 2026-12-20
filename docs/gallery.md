@@ -34,6 +34,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset birch|redwood|cypress --mode tree --age 2|4 (birch), 3|100 (redwood), 2|100 (cypress) --constant-size 0.85 --size 480x480 --yaw 30`, the top row with `--set growth.twig_lead=0` and the 0.50.0 values of `foliage.leaf_size`, `foliage.density`, `branches.density` and `branches.sub_branch_count` (listed in `CHANGELOG.md`), the bottom row as the presets draw them. The grown trees are the same at every `twig_lead`; the fuller crowns are the preset values.*
 
+### A young tree whose limbs all fork: the baobab and the dragon tree
+
+![The baobab at ages 2, 3, 4 and 6 of a ten-year growth as it was drawn before the fork lead (top row: a bare bottle trunk with stubs of limb until year 6) and with the fork lead of this release (second row: a ring of forked limbs in leaf at year 3, a young crown at 4, a full one at 6), then the dragon tree the same way (third row: a pole with a few bare limbs and specks; fourth row: tufts at year 3, an umbrella forming at 4, a crown at 6)](media/fork-lead.jpg)
+
+*`inspect --preset baobab|dragon_tree --mode tree --age 2|3|4|6 --distance 22 --constant-size 0.7 --size 400x400 --yaw 30`, the first and third rows with the build before the fork lead (a fork born when its branch is grown, `twig_lead` 0.6), the second and fourth as the presets draw them (a fork born with its branch, `twig_lead` 0.8). The grown trees are the same.*
+
 ### Species that read as their species: the baobab, dragon tree, Japanese maple and bonsai
 
 ![The baobab, dragon tree, Japanese maple and bonsai grown, as 0.50.0 drew them (top row: a bottle trunk with two stubs of limb, a pole with two limbs, a pole with five thin spokes, a pole with two tufts) and with the crowns of this release (bottom row: a bole under a spread of massive forked limbs, an umbrella of forked limbs with tufts, a low mound of arching limbs in leaf to the ground, a twisted trunk with level limbs each carrying a leaf pad)](media/species-crowns.jpg)

@@ -8,7 +8,8 @@ All notable changes to `bevy_flora`. The format follows
 ## [Unreleased]
 
 A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), a grown redwood,
-cypress and birch have a crown, and so do the baobab, dragon tree, Japanese maple and bonsai (`docs/research/species-crowns.md`).
+cypress and birch have a crown, and so do the baobab, dragon tree, Japanese maple and bonsai (`docs/research/species-crowns.md`); a
+young baobab and dragon tree are in leaf from year 3 instead of year 6 (`docs/research/fork-lead.md`).
 
 ### Added
 
@@ -23,7 +24,8 @@ cypress and birch have a crown, and so do the baobab, dragon tree, Japanese mapl
   axis while the branch is shorter than `u`, and stays at `u` once the tip has passed: the same model as `crown_lead`, one
   level down. 0 is the old model, the default for every tree and for every `.tree.ron` and `.tree.yaml` file that does not
   name it; a grown tree (`age` `INFINITY`, and any age past `Skeleton::mature_at`) is the same at every value, node for
-  node, and so is its mesh. It applies to twigs only: a strand (the willow's) and a trunk's branch keep their own timing. A
+  node, and so is its mesh. It bears a branch's twigs and the two halves of its fork (`SplitParams`: see Changed below); a strand
+  (the willow's) and a trunk's branch keep their own timing. A
   new row in `TreeParams::fields()` (97 fields now) and in the serde forms (`examples/assets/trees/maple.tree.{ron,yaml}` list
   `twig_lead: 0.0`, as exported). `GpuGrowth` takes it from `Skeleton::aged` and agrees with the CPU path. `inspect --set
   growth.twig_lead=<value>` shows any value. `gallery` renders `twigold_*`, the old model on six of the presets that set it
@@ -32,12 +34,33 @@ cypress and birch have a crown, and so do the baobab, dragon tree, Japanese mapl
 
 ### Changed
 
-- **The birch, poplar, redwood, cypress, bonsai, baobab and dragon tree set `twig_lead` 0.6** (D-089, an assumed owner decision
+- **The birch, poplar, redwood, cypress and bonsai set `twig_lead` 0.6** (D-089, an assumed owner decision
   recorded in `qa/visual_findings.md`; a value of 1 is nearly the grown tree at year 4 of 10, 0.35 hardly differs from none).
   At year 2 of 10 the share of its grown leaves a tree carries is 62% for the birch, 82% for the poplar, 65% for the redwood
   and 38% for the cypress (5%, 14%, 6% and 4% before), the first leaf of a ten-year growth falls to 1.4 for the birch and
-  redwood, 0.9 for the cypress, 0.75 for the poplar, 2.1 for the bonsai, 3.1 for the dragon tree and 6.1 for the baobab. A
+  redwood, 0.9 for the cypress, 0.75 for the poplar and 2.1 for the bonsai. A
   tree that sets its own `growth` in code or in a file is unchanged.
+- **A young baobab and dragon tree are in leaf from year 3: `twig_lead` bears a fork's halves, and the two presets set 0.8**
+  (D-098, an assumed owner decision recorded in `qa/visual_findings.md`; `docs/research/fork-lead.md`: Gola 2014, doi
+  10.3389/fpls.2014.00263, a dichotomous shoot is made by the growing apex's bifurcation; Krawczyszyn and Krawczyszyn 2014, doi
+  10.1007/s00468-014-0987-0, a crown of "three massive plantlets" on a trunk with "four branching points"). Every limb of these
+  two forks and only the twigs on the halves bear a leaf, and a half was born when the limb it continues was grown: a bare
+  bottle with stubs or a bare pole for half the growth (first leaf at year 6.0 of 12 for the baobab and 3.6 of 12 for the dragon
+  tree, no leaf area at half of `Skeleton::mature_at` for the baobab and 0.14 for the dragon tree; the oak, pine, birch,
+  cypress, poplar and redwood have 0.71 to 0.85 there). With the lead a half is born when its limb has grown to
+  `1 - twig_lead` of its length and the limb carries it out on its tip, and the new constant `FORKING_TWIG_LEAD` 0.8 (three
+  levels of wood between trunk and leaf, each born with the lead of the one before; 0.6 gave a two-level crown its first leaf
+  at a sixth of its growth and these at a third; at 0.9 the crown stands whole by year 3 to 4 and the pictures from 4 to 6 no
+  longer differ) puts the first leaf at year 2.55 of 9.2 (baobab) and 2.45 of 9.06 (dragon tree), the leaf area at half of
+  `mature_at` at 0.64 and 0.80, and a young crown at year 4. `Skeleton::mature_at` falls from 12.0 to 9.2 and from 11.9 to 9.06
+  (a game that plants trees at `fraction * mature_at` sees them mature sooner); the grown tree is the same node for node. A
+  young baobab or dragon tree has its leaves now: at year 4 it draws 37 044 and 47 040 triangles (the grown tree's) where it drew
+  1 194 and 7 512, and `build_tree` takes 2.0 to 2.6 ms at years 3 to 6 (the grown tree 2.35 and 2.37 ms, `min` of 15 on an M5; a
+  year-2 tree 0.5 ms, no leaf yet); a pooled forest with a third of its trees young measured 8% more CPU per frame (26.1 to 28.2 ms
+  baobab, 25.5 to 27.7 ms dragon tree, median of five alternating runs, the frame time inside the runs' spread), a pool of grown oaks
+  and 300 grown separate baobabs the same as before. The birch and bonsai,
+  which fork sometimes, have no scenario that changes. Still open: a baobab or dragon tree of year 2 is bare (first leaf at 28% and
+  27% of `mature_at`; D-099).
 - **A grown redwood, cypress and birch are fuller** (D-090, an assumed owner decision): the redwood's 1 944 leaf triangles of
   0.18 m on a 23 m tree were a spar with specks (the leaves covered 0.04 of their hull from the side and the front, the other
   presets 0.7 to 6), the cypress's a bare pole with ivy-like clusters, the birch's a sapling's crown. `src/presets.rs`:

@@ -109,8 +109,8 @@ slower by one level.
   has a full-width crown at year 2 (the grown tree's crown at year 4: too fast, as in iteration 22's reading of lead 1), 0.8 has
   stubs with tufts at year 3, a young crown at 4, a full one at 5 to 6, the family's pace.
 - birch (fork probability 0.2) and bonsai (0.4) keep `TERMINAL_TWIG_LEAD`: they fork too and now get their forks with the lead. A
-  probe of the leaf area by age showed no change in their rows at the first decimal; the gallery decides whether a picture moves
-  (Validation target 5).
+  probe of the leaf area by age showed no change in their rows at the first decimal, and the gallery confirms it: no scenario of
+  either changes (Results).
 
 ## Validation targets
 
@@ -150,6 +150,59 @@ the lengthening limb and the leaves grow in with it; the grown tree is the one t
   earlier. A game that scales a tree's age by `mature_at` (Sanctuary does: `fraction * mature_at`) sees a tree reach its grown shape
   sooner, as it did for every preset that took a lead; the grown tree is the same.
 
+## Results (iteration 24, Apple M5)
+
+Targets above, against the measurements (the base is main at `a1a4ec6`, the new tree this commit; `inspect`, the gallery, `compare_gallery`
+and a throwaway probe of `build_tree`, all `--release --all-features`):
+
+1. **`twig_lead` 0 is the old model.** `a_twig_lead_brings_the_halves_of_a_fork_forward_and_nothing_else_of_the_full_tree` asserts
+   a fork's birth is `parent.birth + parent.duration` at lead 0 for the baobab and the dragon tree, and that `start`, `anchor`,
+   `length`, `direction` and `duration` of every node are the same at lead 0 and 0.8. It fails with the old line (shown by reverting it).
+2. **The grown tree is unchanged.** The 36 grown and aged-beyond-maturity scenarios of the gallery (`mature_*`, `seed_*`, `split_*`,
+   `smooth_*`, ...) are identical in `stats.tsv` columns 1 to 10 to the base's. Of 552 scenarios 16 rows change, all of them a young
+   baobab or dragon tree (`age_baobab_2, 4, 6, 8`; `age_dragon_tree_2, 4, 6, 8`; `grow_dragon_tree_3, 5, 7, 9`;
+   `smoothyoung_` and `pipeyoung_` of both): the birch, bonsai and every other preset change nowhere.
+3. **A fork half stands on its stub's tip.** `a_fork_born_before_its_branch_is_grown_stands_at_its_branchs_tip` walks ages 0.25 to 12 in
+   steps of 0.25 at leads 0, 0.5 and 1: every half is within 1 mm of its stub's tip, none is born early at lead 0 and some are at
+   every lead above 0 (it fails with the old line).
+4. **First leaf and the leaf area at half of `mature_at`** (the probe, `build_tree` every 0.05 year):
+
+   | | before | 0.8 (this pass) | 0.85 | 0.9 |
+   |---|---|---|---|---|
+   | baobab `mature_at` | 12.0 | 9.20 | 9.03 | 8.85 |
+   | baobab first leaf (share of `mature_at`) | 6.00 (50%) | 2.55 (28%) | 2.20 (24%) | 1.85 (21%) |
+   | baobab leaf area at a third / half / two thirds | 0.00 / 0.00 / 0.00 (at 0.67: 0.06) | 0.02 / 0.64 / 1.00 | 0.07 / 0.85 / 1.00 | 0.15 / 0.99 / 1.00 |
+   | dragon tree `mature_at` | 11.9 | 9.06 | 8.89 | 8.71 |
+   | dragon tree first leaf | 3.56 (30%) | 2.45 (27%) | 2.20 (25%) | 1.80 (21%) |
+   | dragon tree leaf area at a third / half / two thirds | 0.00 / 0.14 / (see the base survey) | 0.01 / 0.80 / 1.00 | 0.08 / 0.98 / 1.00 | 0.24 / 1.00 / 1.00 |
+
+   The target 4 asked for a first leaf at a quarter of `mature_at` or less and a leaf area of at least 0.45 at half: **the half is met
+   (0.64 and 0.80, the family 0.48 to 0.85), the quarter is missed by two to three points** (28% and 27%). 0.85 meets both but its
+   dragon tree has 0.98 of its leaf area at half growth and its baobab 0.85, the top of the family and beyond it, and on the pictures
+   0.9 (and 0.85 by the numbers) compresses the crown into the years 2.5 to 4 so that the picture hardly differs from year 4 to 6
+   (`inspect` sheet, ages 2, 3, 4, 6 at 0.8 and 0.9), where at 0.8 a ring of forked limbs at year 3, a young crown at 4 and a full one
+   at 6 can be watched. 0.8 is kept; the year-2 tree stays bare (D-099).
+5. **The gallery.** 552 scenarios, 552 PNGs, flags `-` in all, no `ERROR` or `panicked`, the three benign `WARN` lines (asset watcher
+   twice, a winit `Destroyed`); a second run of the new binary is byte-identical in every PNG and in `stats.tsv`. Against the base 21
+   pictures differ: the 16 changed rows and five that did not change their numbers (`age_baobab_12`, a hair of 0.095 in 65 535: the
+   base's age 12.0 was not quite its `mature_at` of 12.0 and the new tree has been mature since 9.2; and `painterly_oak`,
+   `painterly_maple`, `toon_oak`, `toon_maple`, at 0.0006 to 0.0036 in 65 535, the load-dependent differences that D-075 records, the
+   base run having shared the machine with a compile).
+6. **GPU against CPU.** `compare_gallery` over the CI seven and eight young scenarios of these two presets and the birch and bonsai
+   (15 each, CPU and `--gpu`): mean of means 0.124 against the base's 0.128, worst 0.768 (`age_willow_6`) in both; the new baobab and
+   dragon tree rows are 0.052, 0.052, 0.037 and 0.031 of 255 (the base's dragon tree rows were 0.141 and 0.089).
+7. **The forest bench** (alternating base and new binaries, `--offscreen --deterministic`, 300 frames, load 2.7 to 6.9): a pool of
+   10 000 grown oaks 8.99 -> 9.03 ms median of medians (+0.4%), cpu 27.8 -> 28.5 ms; 300 separate grown baobabs (`--mode naive`)
+   34.01 -> 34.02 ms; `--mode gpu-live` dragon tree 300 trees 180.3 -> 168.4 ms (inside the runs' spread, base 168 to 183); a pool of
+   baobabs or dragon trees at three ages (`--ages 3`: 4, 8 and the mature tree; at year 4 the tree now has its leaves) cpu **26.1 ->
+   28.2 ms (+7.9%) and 25.5 -> 27.7 ms (+8.4%)**, the frame median +0.7% and +7.1% over five alternating rounds with a spread of
+   +-10% in the runs themselves. That is the one mode where the picture got more geometry on purpose: a year-4 baobab draws 37 044
+   triangles (it drew 1 194) and a year-4 dragon tree 47 040 (7 512); a game that pools young trees of these two pays what the grown
+   tree costs from year 3.
+8. **Build time** (`build_tree`, min of 15): baobab year 2 0.46 ms (1 590 triangles), year 3 2.25 (33 732), year 4 2.58 (37 044), year 6 2.45,
+   grown 2.35; dragon tree year 2 0.48 (1 980), 3 1.96 (33 942), 4 2.13 (47 040), 6 1.97, grown 2.37.
+
+## Pending index
 ## Pending index
 
 - Baum 1995 and Wickens 2008 on baobab seedlings (not in the corpus; the species-crowns note records the same gap): the pace of a real
