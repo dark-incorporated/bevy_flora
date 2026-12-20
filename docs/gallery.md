@@ -22,6 +22,12 @@ that explains it, and `docs/media/README.md` gives every file its command, captu
 
 *`inspect --preset maple --mode tree --age 2|3|4|6 --constant-size 0.85 --yaw 30`, the top row with `--set growth.crown_lead=0` (a branch is born when the trunk reaches it), the bottom row as the preset draws it.*
 
+### A leaf born with its branch: `leaf_threshold`
+
+![The maple preset at ages 1.5, 2, 3 and 4 of a ten-year growth: top row with a leaf waiting until its branch is half grown, bare spikes until year 3; bottom row with the preset's leaf born with its branch, a leafy tuft from year 1.5 that fills as the tree grows](media/leaf-on-a-young-shoot.jpg)
+
+*`inspect --preset maple --mode tree --age 1.5|2|3|4 --constant-size 0.85 --yaw 30`, the top row with `--set growth.leaf_threshold=0.5` (a branch leafs when it is half grown), the bottom row as the preset draws it (0).*
+
 ### Trees from files: `ProceduralTreeAsset` and `.tree.ron`
 
 ![The maple preset as exported to a tree file, and the same file with three values changed: a fuller, lighter crown](media/tree_file.jpg)

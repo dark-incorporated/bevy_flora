@@ -7,7 +7,8 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
-A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`).
+A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`) and leaves on it from the start
+(`docs/research/leaf-on-a-young-shoot.md`).
 
 ### Added
 
@@ -24,9 +25,25 @@ A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`
   `Skeleton::aged` and agrees with the CPU path. `inspect --set <field>=<value>` (repeatable) sets any `TreeParams::fields()`
   number before photographing, so a value can be tried and compared without a new example. `gallery` renders
   `extreme_leadnone_4`, `extreme_leadfull_2` and `extreme_leadfull_4` (539 scenarios now).
+- `gallery` renders `extreme_halfleaves_3`, a three-year oak with `leaf_threshold` 0.5, the old leaf timing (540 scenarios
+  now), and `docs/gallery.md` shows the maple at ages 1.5 to 4 with and without it (`docs/media/leaf-on-a-young-shoot.jpg`).
 
 ### Changed
 
+- **A leaf is born with its branch: `GrowthParams::leaf_threshold` defaults to 0 instead of 0.5** (D-086, an assumed
+  owner decision recorded in `qa/visual_findings.md`; SpeedTree's "Parent's start and end" leaf timing, and Roggy et al.
+  2005, doi 10.1051/forest:2005048, whose stage 1 is a seedling with "simple leaves on the last nodes"). A branch used to
+  leaf only once it was half grown, so with the crown at the top of the stem (above) a ten-year tree was still a fan of
+  bare spikes for its first two years. The leaf's size is now the branch's share of its growth, from nothing, so the
+  first leaf of a ten-year growth comes at year 0.6 for the oak, maple and willow (2.4 before), 0.9 for the pine and
+  cherry (2.6), 1.1 for the apple (2.9), and 1.5 to 1.6 for the poplar, birch and redwood (2.9 to 3.4); the terminal-branch
+  presets leaf only on twigs born late, so they are still sparse young. A grown tree, the wood of every tree and every
+  `mature_*` picture are unchanged. The spruce loses its explicit 0.15 (it takes the default); the palm keeps 0.1. A
+  `.tree.ron` or `.tree.yaml` that lists `leaf_threshold` keeps its value (the old look is 0.5), one that omits it
+  reads 0; `examples/assets/trees/maple.tree.{ron,yaml}` now list `leaf_threshold: 0.0` and `crown_lead: 0.6`, as exported.
+  A young tree costs more to build and to draw, because it has leaves (`build_tree` at age 3 to 4: the oak 1.1 -> 1.4 ms,
+  the poplar 0.7 -> 2.5 ms at age 3); a pool, a forest and a tree of full age cost what they did. CPU against `--gpu` on
+  the CI seven: mean of means 0.169 -> 0.222 of 255, worst 0.567 -> 0.768 (`age_willow_6`), more leaves to differ.
 - **The presets have a crown lead** (D-084, an assumed owner decision recorded in `qa/visual_findings.md`): 0.6 by default
   (`DEFAULT_CROWN_LEAD`), 0.25 for the spruce, pine and cypress, 0 for the palm. The first leaf comes a year to a year and a
   half earlier in a ten-year growth for oak, maple, willow, apple, cherry and birch (oak 3.4 -> 2.4, apple 4.4 -> 2.9,
@@ -43,6 +60,16 @@ A young tree has its crown at the top of its stem (`docs/research/crown-lead.md`
   release has no `crown_lead` and takes the default 0.6 (write `crown_lead: 0.0` to keep the old growth).
 - **Breaking:** `GrowthParams` has a new field, so a struct literal without `..Default::default()` needs it, and `Skeleton`
   carries the trunk's shape (`pub(crate)` fields) so `aged` can seat a carried branch.
+
+### Fixed
+
+- **`TreeShape`'s crown box missed the leaves of a young terminal branch.** Under `FoliagePlacement::TerminalBranches` a
+  branch's leaves sit on its last fifth (`add_terminal_leaves`), and the box spanned only the tip, padded by the leaf
+  size: right for a grown twig, whose leaves are a leaf-size from the tip, wrong for a short young one whose leaves are
+  smaller than its fifth (a redwood's leader 0.34 m long put its leaves 1.3 cm below the crown at age 2). The box now
+  spans the stretch the leaves are placed on (`TERMINAL_LEAF_SPAN`, shared by the generator and the box), which a game's
+  picking and culling read. It surfaced when leaves came earlier (above); the same gap showed in a birch at age 2.5
+  with `leaf_threshold` 0.25.
 
 ## [0.49.0] - 2026-12-19
 
