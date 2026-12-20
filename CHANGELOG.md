@@ -7,8 +7,8 @@ All notable changes to `bevy_flora`. The format follows
 
 ## [Unreleased]
 
-A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), and a grown redwood,
-cypress and birch have a crown.
+A young birch, poplar, redwood or cypress has a leafy tuft on every limb (`docs/research/twig-lead.md`), a grown redwood,
+cypress and birch have a crown, and so do the baobab, dragon tree, Japanese maple and bonsai (`docs/research/species-crowns.md`).
 
 ### Added
 
@@ -46,6 +46,49 @@ cypress and birch have a crown.
   birch `foliage.leaf_size` 0.26 -> 0.3, `foliage.density` 3.5 -> 4.0, `branches.density` 3.0 -> 6.0,
   `branches.sub_branch_count` 3 -> 4 (an airy crown showing its white trunk, 5 888). A grown tree of these presets is a
   larger mesh (2.1 to 2.9 times the leaf triangles) and takes 0.9 to 1.3 ms more to build (`build_tree`, median of 25 on an M5).
+- **The baobab, dragon tree, Japanese maple and bonsai read as their species** (D-093, assumed owner decisions recorded in
+  `qa/visual_findings.md`; `docs/research/species-crowns.md`: Krawczyszyn and Krawczyszyn 2014, doi
+  10.1007/s00468-014-0987-0, a dragon tree "about 6 m tall" with "three generations (orders) of branches" and "five of the
+  eight branches"; Gilman and Watson 2006, doi 10.32473/edis-st023-1993, a Japanese maple with a "height and spread of about
+  20 feet" whose globose selections "look best when they are allowed to branch to the ground"). They were a stump with two stubs of limb, and three
+  poles with two to five thin spokes or tufts (43, 7, 31 and 50 nodes at maturity); their crowns are now a set of
+  `BranchParams`, `SplitParams` and `FoliageParams` values and no new generator feature. Mature, nodes and triangles before
+  and after: baobab 43 -> 311 and 4 076 -> 37 044 (9 primaries, a crown 1.7 times its trunk's height wide, every limb
+  forking), bonsai 7 -> 36 and 1 308 -> 20 262 (5 level limbs with leaf pads on a twisted trunk), dragon tree 31 -> 217
+  and 8 364 -> 47 040 (8 primaries, three orders, forked, spiralling round the trunk), Japanese maple 50 -> 258 and
+  5 486 -> 51 546 (13 limbs from near the ground, arching down). The oak is 21 848. `src/presets.rs`, old -> new:
+  - baobab: `branches.start` 0.75 -> 0.72, `end` 0.95 -> 0.96, `density` 3.0 -> 7.0, `length` 0.45 -> 0.8, `angle` 55 -> 50,
+    `radius_ratio` 0.35 -> 0.45, `up_attraction` 0.2 -> 0.35, `sub_branch_count` 3 -> 4, `flatness` 0.3 -> 0.5, `stiffness`
+    0.5 -> 0.3; `split.probability` 0.3 -> 1.0, `position` 0.6 -> 0.35; `foliage.density` 2.0 -> 4.0, `cluster_size` 5 -> 9.
+  - bonsai: `trunk.height` 2.0 -> 1.7, `radius` 0.25 -> 0.22, `taper` 0.25 -> 0.55, `randomness` 0.25 -> 0.5, `twist`
+    30 -> 60; `branches.end` 0.8 -> 0.97, `density` 2.5 -> 6.0, `length` 0.5 -> 0.7, `angle` 60 -> 78, `sub_branch_count`
+    2 -> 3, `flatness` 0.4 -> 0.6, `gravity_strength` 0.15 -> 0.3; `foliage.density` 2.5 -> 4.0, `cluster_size` 6 -> 20,
+    `leaf_size` 0.33 -> 0.26.
+  - dragon tree: `trunk.height` 5.0 -> 5.2, `radius` 0.4 -> 0.5; `branches.start` 0.5 -> 0.55, `end` 0.9 -> 1.0, `density`
+    1.0 -> 3.5, `length` 0.4 -> 0.8, `angle` 45 -> 60, `radius_ratio` 0.3 -> 0.45, `phyllotaxis_angle` 180 -> 137.5,
+    `up_attraction` 0.25 -> 0.15, `flatness` 0.15 -> 0.3; `foliage.cluster_size` 8 -> 6, `leaf_size` 0.46 -> 0.56.
+  - Japanese maple: `trunk.height` 3.5 -> 2.5, `radius` 0.15 -> 0.13; `branches.start` 0.25 -> 0.1, `end` 0.85 -> 1.0,
+    `density` 2.5 -> 7.0, `length` 0.45 -> 0.8, `angle` 65 -> 62, `radius_ratio` 0.25 -> 0.45, `up_attraction` -0.15 -> 0.25,
+    `sub_branch_count` 3 -> 4, `sub_branch_scale` 0.55 -> 0.7, `sub_branch_position_bias` 0.2 -> 0.0, `gravity_strength`
+    0.2 -> 0.5, `crown_influence` 0.8 -> 0.4; `foliage.density` 4.0 -> 5.0, `cluster_size` 4 -> 6, `leaf_size` 0.23 ->
+    0.25, `height_falloff` 0.35 -> 0.0.
+
+  The cost is the point of the change and is not small: a grown tree of these four is 5.6 to 15.5 times the triangles it was
+  (the oak's 21 848 is the yardstick) and takes 1.5 to 4.7 ms to build (`build_tree` at maturity, best of 7 on an M5, a
+  loaded host). Measured with `forest --offscreen --deterministic`, median of three rounds, base
+  binary against this one: a pooled forest of 2 000 of each is 9 to 17% *faster* (the cause was not investigated), 300
+  separate `ProceduralTree`s (`--mode naive`) cost 2.7 to 4.8 times the frame time (7.2 -> 34.2 ms for the baobab,
+  8.1 -> 21.9 bonsai, 7.1 -> 30.0 dragon tree, 7.2 -> 28.9 maple), and the oak control moves by 0.5% (pooled) and -0.1%
+  (naive). `TreeLod` and the pool cut the cost at distance; the coarse levels of a baobab are 15 349 and 4 004 triangles.
+  The Japanese maple's limbs still leave its trunk in one plane (`phyllotaxis_angle` 180 is fixed by a protected test), so
+  it reads as a ladder of spokes seen face-on and a mound from the side. A tree that sets its own `TreeParams` is unchanged.
+- **Coarse levels of detail keep a crown's width: `lod::REACH_TOLERANCE` 0.08 -> 0.04** (D-091, the second time a preset
+  hit the limit: the birch last iteration, the bonsai now). A coarse level could lose 8% of its crown at each side, which
+  `levels_get_cheaper_and_keep_the_crown` (10% of the box) turned into a failure for a preset with few, large pads. Over
+  the twenty presets the narrowest coarse level against level 0 goes from 0.897 (bonsai level 2) to 0.942
+  (poplar level 2), the presets under 0.95 from 4 to 1, and the triangles of the twenty summed at level 1 from 125 000 to
+  125 624 (+0.50%) and at level 2 from 45 532 to 46 412 (+1.93%); level 0 is the same. A pooled forest of oaks is within
+  0.5% of the base.
 
 ## [0.50.0] - 2026-12-19
 
